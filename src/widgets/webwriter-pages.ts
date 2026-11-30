@@ -38,45 +38,32 @@ type Labelled = { msg: MsgFn };
 type PagesLayout = "tabs" | "pages" | "carousel" | "branches";
 
 /**
- * Display authored content in Tabs, Slides, Carousel, or Branches, with Tabs by default.
+ * Shows its `webwriter-page` children one page at a time: as tabs (default), as slides with a thumbnail strip,
+ * as a compact carousel, or as a branching scenario in which readers move only by the choices of each page.
+ * Write only `webwriter-page` children, at least one, in reading order, and pick the view with `type`.
+ * For branching, set `type="branches"` and `start-page`, and give every page a unique `page-key` and its
+ * choices in `branches`; a page without choices is an ending.
  *
- * Authors add `webwriter-page` children. Slides ("pages") shows preview cards, Carousel ("carousel") shows
- * compact controls over the page, and Tabs ("tabs") shows a tab strip. Thumbnails are drawn in the editor
- * with a capture library that loads on first use.
- * The "branches" view adds an editing-only Scene graph. Node labels, start page, positions and choices
- * are saved on the authored pages; the bottom pane edits choices and lets readers follow them.
- * The graph has no reading-mode controls, and Branches hides completion indicators.
- * In use mode the arrow keys, the controls and swipes in fullscreen move between pages. The arrow keys leave
- * text entry, Alt and Meta combinations alone. Every thumbnail and tab has a button that selects its page;
- * in edit mode Space or Enter on the thumbnail itself picks it up for reordering.
+ * Outside Branches, readers also move with the arrow keys and, in fullscreen, by swiping. On paper all pages
+ * print one after another without the controls. A `section` converts to pages (one per nested `section`,
+ * otherwise one page); a page converts to a `details` element with its label as the summary.
  *
- * Set `orientation="portrait"` for a 9:16 page, or use the default `landscape` for 16:9.
- * The orientation applies to all views, fullscreen, and preview cards.
- *
- * The widget follows the page theme: `--ww-text-color`, `--ww-font-family`, and `--ww-theme-accent-1` (the
- * selected thumbnail). On paper it prints all pages one after another and leaves out the controls.
- *
- * Conversions: a `section` becomes pages (its nested `section` children become one page each, otherwise the
- * section is one page). Each page converts to a `details` element with its label as the summary.
- * The thumbnails are not carried over.
- *
- * Signals: `page` is the number of the current page, starting at 1; `count` is the number of pages.
- * Both change when readers or authors move to another page.
- *
- * Enable `completion-indicators` to mark pages read after switching away, once opened and scrolled to the bottom.
- * A checkmark on each read tab/preview and an aggregate checkmark in the controls show progress.
- * Progress is local to this widget instance, is not saved in authored HTML, and does not advance in edit mode.
- *
- * Known limitation: in edit mode the drag module sets `touch-action: none` on the thumbnails, so on a touch
- * screen the thumbnail strip cannot be scrolled by dragging on a thumbnail; the select buttons still work.
- *
- * @slot default - Page elements to be displayed (should be `webwriter-page` components only).
+ * @attr {"tabs" | "pages" | "carousel" | "branches"} [type="tabs"] - `"tabs"`: a tab strip with the page labels;
+ * `"pages"`: slides with a thumbnail strip that readers click to move, without previous/next buttons; `"carousel"`:
+ * compact previous/next controls over the page; `"branches"`: readers move only by each page's choices. Any other
+ * value means `"tabs"`. Older documents may add the deprecated `hide-pagination` to `type="pages"`, which shows
+ * Carousel; write `type="carousel"` instead.
+ * @slot - `webwriter-page` elements only, one per page, in reading order (at least one).
  * @part actions - The pane of thumbnails and controls below or beside the page.
  * @part tabs - The strip of tabs and controls above the page.
  * @part thumbnail - One page thumbnail in the strip.
  * @part tab - One tab in the tab strip.
  * @part branch-editor - The editing-only Scene graph in Branches view.
  * @part branch-controls - The bottom pane of choices and continuation controls in Branches view.
+ * @cssprop --ww-text-color - Text color of the controls, tabs and Branches pane; inherited when unset.
+ * @cssprop --ww-font-family - Font of the controls, tabs and Branches pane; inherited when unset.
+ * @cssprop --ww-theme-accent-1 - Accent color of the selected thumbnail or tab, focus rings and Branches controls.
+ * @fires optionschange - Tells the editor that the view or the availability of the page actions changed.
  */
 @customElement("webwriter-pages")
 export class WebwriterPages extends LitElementWw {
@@ -87,6 +74,16 @@ export class WebwriterPages extends LitElementWw {
         "sl-icon": SlIcon,
         "pages-branches": PagesBranches,
         "pages-choice-conditions": PagesChoiceConditions,
+    };
+
+    static signals = {
+        /**
+         * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the
+         * number of steps taken). It changes when readers or authors move to another page.
+         */
+        page: { shape: "number", label: "Page" },
+        /** Number of pages. */
+        count: { shape: "number", label: "Page count" },
     };
 
     static convertFrom = { section: "loadSections" };
@@ -129,6 +126,10 @@ export class WebwriterPages extends LitElementWw {
 
     #permissions = new Permissions(this);
 
+    /**
+     * @internal The `type` attribute as authored. The class JSDoc documents the attribute; the `type` getter also
+     * reads the legacy carousel markup.
+     */
     @property({
         type: String,
         attribute: "type",
@@ -136,11 +137,18 @@ export class WebwriterPages extends LitElementWw {
     })
     private accessor authoredType: PagesLayout = "tabs";
 
+    /**
+     * @deprecated Old compact Slides markup: `type="pages"` with `hide-pagination` is read as `type="carousel"`.
+     * Use `type="carousel"` instead.
+     */
     @property({ type: Boolean, attribute: "hide-pagination" })
     private accessor legacyHidePagination = false;
 
-    /** The current view, stored in the `type` attribute. */
-    get type(): PagesLayout {
+    /**
+     * The current view (`"tabs"`, `"pages"`, `"carousel"` or `"branches"`), read from the `type` attribute.
+     * Setting it writes `type` and removes the deprecated `hide-pagination`; `null` removes `type` (Tabs).
+     */
+    get type(): "tabs" | "pages" | "carousel" | "branches" {
         // Read existing compact Slides without changing their authored markup.
         return this.authoredType === "pages" && this.legacyHidePagination ? "carousel" : this.authoredType;
     }
@@ -151,19 +159,32 @@ export class WebwriterPages extends LitElementWw {
         this.removeAttribute("hide-pagination");
     }
 
-    /** Stable key of the first page in Branches; an absent key starts at the first page. */
+    /**
+     * Branches only: the `page-key` of the page readers see first, e.g. `start-page="intro"`. Absent, empty or
+     * unknown keys start at the first child page. Removing the start page in the editor removes this attribute.
+     */
     @property({ type: String, attribute: "start-page", reflect: true, useDefault: true })
     accessor startPage = "";
 
-    /** Mark pages read on leaving them after reaching their bottom. Reader-local; off by default. */
+    /**
+     * Checkmarks each tab or thumbnail whose page the reader saw to its end and then left; a checkmark in the controls
+     * turns green once all pages count (Carousel shows only that one). The last page counts only after moving back.
+     * Progress is not saved and resets on reload. Off in edit mode and with `type="branches"`.
+     */
     @property({ type: Boolean, attribute: "completion-indicators", reflect: true, useDefault: true })
     accessor completionIndicators = false;
 
-    /** Page orientation: 16:9 landscape or 9:16 portrait. */
+    /**
+     * Page shape in every view, fullscreen and the preview cards: `"landscape"` (default) 16:9, `"portrait"` 9:16.
+     * Any other value means landscape. `page-aspect-ratio` overrides the page ratio.
+     */
     @property({ type: String, reflect: true, useDefault: true })
     accessor orientation: "landscape" | "portrait" = "landscape";
 
-    /** Optional page width/height ratio, clamped to 0.5–3. Without it, orientation supplies the ratio. */
+    /**
+     * Optional custom page width/height ratio as a decimal number, e.g. `1.333` for 4:3 or `1` for square; clamped
+     * to 0.5–3. Overrides the ratio of `orientation`; absent or non-numeric values use `orientation`.
+     */
     @property({ type: Number, attribute: "page-aspect-ratio", reflect: true, converter: {
         fromAttribute: (value: string | null) => value === null || !value.trim() ? undefined : Number(value),
         toAttribute: (value: number | undefined) => value === undefined ? null : String(value),
@@ -264,7 +285,7 @@ export class WebwriterPages extends LitElementWw {
     #page = signal(1);
     #count = signal(0);
 
-    /** Public signals: the current page number (from 1) and the number of pages. */
+    /** @internal The signals that `static signals` declares. */
     readonly signals = { page: this.#page, count: this.#count };
 
     #actionsDisabled = { duplicateActivePage: true, removeActivePage: true };
@@ -696,9 +717,10 @@ export class WebwriterPages extends LitElementWw {
         return fragment;
     }
 
+    /** Duplicate the active page; see `duplicatePage`. */
     duplicateActivePage() { this.duplicatePage(this.activePageIndex); }
 
-    /** Add a new empty page element. Optionally insert after given index. */
+    /** Add a page with an empty paragraph after the page at `index` (at the end without it) and show it. */
     addPage(index?: number) {
         transaction(this, () => this.#addPage(index));
     }
@@ -732,7 +754,7 @@ export class WebwriterPages extends LitElementWw {
         return this.updateComplete;
     }
 
-    /** Duplicate an existing page at given index. */
+    /** Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`. */
     duplicatePage(index: number) {
         transaction(this, () => this.#duplicatePage(index));
     }
@@ -758,7 +780,10 @@ export class WebwriterPages extends LitElementWw {
         }
     }
 
-    /** Remove a page and return editor selection to the surviving active page's start. */
+    /**
+     * Remove the page at `pageIndex` unless it is the only one, together with the choices that lead to it and
+     * `start-page` if it named it, and return editor selection to the start of the page shown next.
+     */
     removePage(pageIndex: number) {
         if (this.pages.length <= 1 || !this.pages[pageIndex]) return;
         transaction(this, async () => {
@@ -821,7 +846,7 @@ export class WebwriterPages extends LitElementWw {
         }
     }
 
-    /** Activate the next page element. */
+    /** Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page. */
     nextPage(backwards = false, step = 1) {
         const i = this.activePageIndex;
         const n = this.pages?.length - 1;

@@ -7,43 +7,67 @@ import "@shoelace-style/shoelace/dist/themes/light.css";
 import "../components/page-media.css";
 
 /**
- * Represents a single page in the `webwriter-pages` widget.
- * Single-media pages remove padding and fit media without stretching or cropping.
- * In Branches view, `page-key`, `branches`, `node-x` and `node-y` keep routing and graph layout.
+ * One page of a `webwriter-pages` widget, used only as its direct child. It holds ordinary flow content
+ * (headings, paragraphs, lists, tables, media, other widgets) and scrolls when the content is taller than
+ * the page. A page whose only child is an image, picture, video, audio, SVG, canvas, iframe, embed or object
+ * has no padding and shows that media at full page size, scaled to fit without stretching or cropping.
  *
- * @slot default - The content displayed within the page.
+ * @slot - The page content: flow content such as headings, paragraphs, lists, media and widgets.
  */
 @customElement("webwriter-page")
 export class WebwriterPage extends LitElementWw {
     #internals = this.attachInternals();
 
-    /** Indicates whether the page is currently active/visible. */
+    /**
+     * Runtime state set by the parent: true while this page is the one shown. Not reflected and overwritten on
+     * every update, so do not write it in markup.
+     */
     @property({ type: Boolean, attribute: true })
     accessor active = false;
 
-    /** Plaintext tab label. An empty label shows the page-number placeholder. */
+    /**
+     * Plain-text page name for its tab, its Branches graph node and as the default text of choices leading here;
+     * empty shows "Page N". Not shown in Slides or Carousel. Converting to `details` uses it as the summary.
+     */
     @property({ type: String, reflect: true, useDefault: true })
     accessor label = "";
 
-    /** Stable local identifier for Branches links; independent of order and label. */
+    /**
+     * Branches only: unique ID of this page that choices and `start-page` refer to, made of letters, digits, `-` and
+     * `_` (e.g. `intro`); other characters make it invalid. In the Branches editor, missing or duplicate keys get a
+     * generated `page-…` key.
+     */
     @property({ type: String, attribute: "page-key", reflect: true, useDefault: true })
     accessor pageKey = "";
 
-    /** JSON choices: an array of objects with target page keys and plaintext labels. */
+    /**
+     * Branches only: JSON array of choices, e.g. `[{"target":"lab","label":"Go to the lab"}]`; each needs `target`,
+     * another page's `page-key`, and `label`, the button text (`""`: the target's label). Choices to missing pages and
+     * repeated targets are skipped. Conditions: see "Choice conditions" in the notes. Write `&quot;` for each `"`
+     * inside a double-quoted value, or put the value in single quotes and write an apostrophe in a label as `&#39;`.
+     * One raw quote of the enclosing kind ends the attribute early; a value that is not valid JSON shows no choices.
+     */
     @property({ type: String, reflect: true, useDefault: true })
     accessor branches = "";
 
-    /** Saved node position in the Branches editor. Absent coordinates use a grid. */
+    /**
+     * Branches editor only: horizontal position of this page's node in graph pixels (nodes are up to 200 wide, so
+     * space columns about 300 apart). Absent coordinates use a three-column grid; overlapping nodes are shifted on
+     * display.
+     */
     @property({ type: Number, attribute: "node-x", reflect: true, useDefault: true })
     accessor nodeX: number | undefined = undefined;
 
-    /** Saved vertical node position in the Branches editor. */
+    /**
+     * Branches editor only: vertical position of this page's node in graph pixels (space rows about 150 apart).
+     * Absent coordinates use a three-column grid.
+     */
     @property({ type: Number, attribute: "node-y", reflect: true, useDefault: true })
     accessor nodeY: number | undefined = undefined;
 
     /**
-     * Data URI string for the page thumbnail (e.g., "data:image/png;base64,...").
-     * Used to display a preview image for the page.
+     * Editor-generated preview of the page as an image data URI, shown in the Slides thumbnail strip and recaptured
+     * each time the page is shown. Omit it when authoring; until it is captured the thumbnail stays blank.
      */
     @property({ type: String, attribute: true, reflect: true })
     accessor thumbnail = "";
