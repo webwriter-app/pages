@@ -8,20 +8,15 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Represents a single page in the `webwriter-pages` widget.\nSingle-media pages remove padding and fit media without stretching or cropping.\nIn Branches view, `page-key`, `branches`, `node-x` and `node-y` keep routing and graph layout.",
+          "description": "One page of a `webwriter-pages` widget, used only as its direct child. It holds ordinary flow content\n(headings, paragraphs, lists, tables, media, other widgets) and scrolls when the content is taller than\nthe page. A page whose only child is an image, picture, video, audio, SVG, canvas, iframe, embed or object\nhas no padding and shows that media at full page size, scaled to fit without stretching or cropping.",
           "name": "WebwriterPage",
           "slots": [
             {
-              "description": "The content displayed within the page.",
-              "name": "default"
+              "description": "The page content: flow content such as headings, paragraphs, lists, media and widgets.",
+              "name": ""
             }
           ],
           "members": [
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private"
-            },
             {
               "kind": "field",
               "name": "active",
@@ -29,7 +24,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Indicates whether the page is currently active/visible.",
+              "description": "Runtime state set by the parent: true while this page is the one shown. Not reflected and overwritten on\nevery update, so do not write it in markup.",
               "attribute": "active"
             },
             {
@@ -39,7 +34,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Plaintext tab label. An empty label shows the page-number placeholder.",
+              "description": "Plain-text page name for its tab, its Branches graph node and as the default text of choices leading here;\nempty shows \"Page N\". Not shown in Slides or Carousel. Converting to `details` uses it as the summary.",
               "attribute": "label",
               "reflects": true
             },
@@ -50,7 +45,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Stable local identifier for Branches links; independent of order and label.",
+              "description": "Branches only: unique ID of this page that choices and `start-page` refer to, made of letters, digits, `-` and\n`_` (e.g. `intro`); other characters make it invalid. In the Branches editor, missing or duplicate keys get a\ngenerated `page-…` key.",
               "attribute": "page-key",
               "reflects": true
             },
@@ -61,7 +56,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "JSON choices: an array of objects with target page keys and plaintext labels.",
+              "description": "Branches only: JSON array of choices, e.g. `[{\"target\":\"lab\",\"label\":\"Go to the lab\"}]`; each needs `target`,\nanother page's `page-key`, and `label`, the button text (`\"\"`: the target's label). Choices to missing pages and\nrepeated targets are skipped. Conditions: see \"Choice conditions\" in the notes. Write `&quot;` for each `\"`\ninside a double-quoted value, or put the value in single quotes and write an apostrophe in a label as `&#39;`.\nOne raw quote of the enclosing kind ends the attribute early; a value that is not valid JSON shows no choices.",
               "attribute": "branches",
               "reflects": true
             },
@@ -72,7 +67,7 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Saved node position in the Branches editor. Absent coordinates use a grid.",
+              "description": "Branches editor only: horizontal position of this page's node in graph pixels (nodes are up to 200 wide, so\nspace columns about 300 apart). Absent coordinates use a three-column grid; overlapping nodes are shifted on\ndisplay.",
               "attribute": "node-x",
               "reflects": true
             },
@@ -83,7 +78,7 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Saved vertical node position in the Branches editor.",
+              "description": "Branches editor only: vertical position of this page's node in graph pixels (space rows about 150 apart).\nAbsent coordinates use a three-column grid.",
               "attribute": "node-y",
               "reflects": true
             },
@@ -94,7 +89,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Data URI string for the page thumbnail (e.g., \"data:image/png;base64,...\").\nUsed to display a preview image for the page.",
+              "description": "Editor-generated preview of the page as an image data URI, shown in the Slides thumbnail strip and recaptured\neach time the page is shown. Omit it when authoring; until it is captured the thumbnail stays blank.",
               "attribute": "thumbnail",
               "reflects": true
             }
@@ -106,7 +101,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Indicates whether the page is currently active/visible.",
+              "description": "Runtime state set by the parent: true while this page is the one shown. Not reflected and overwritten on\nevery update, so do not write it in markup.",
               "fieldName": "active"
             },
             {
@@ -115,7 +110,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Plaintext tab label. An empty label shows the page-number placeholder.",
+              "description": "Plain-text page name for its tab, its Branches graph node and as the default text of choices leading here;\nempty shows \"Page N\". Not shown in Slides or Carousel. Converting to `details` uses it as the summary.",
               "fieldName": "label"
             },
             {
@@ -124,7 +119,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Stable local identifier for Branches links; independent of order and label.",
+              "description": "Branches only: unique ID of this page that choices and `start-page` refer to, made of letters, digits, `-` and\n`_` (e.g. `intro`); other characters make it invalid. In the Branches editor, missing or duplicate keys get a\ngenerated `page-…` key.",
               "fieldName": "pageKey"
             },
             {
@@ -133,7 +128,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "JSON choices: an array of objects with target page keys and plaintext labels.",
+              "description": "Branches only: JSON array of choices, e.g. `[{\"target\":\"lab\",\"label\":\"Go to the lab\"}]`; each needs `target`,\nanother page's `page-key`, and `label`, the button text (`\"\"`: the target's label). Choices to missing pages and\nrepeated targets are skipped. Conditions: see \"Choice conditions\" in the notes. Write `&quot;` for each `\"`\ninside a double-quoted value, or put the value in single quotes and write an apostrophe in a label as `&#39;`.\nOne raw quote of the enclosing kind ends the attribute early; a value that is not valid JSON shows no choices.",
               "fieldName": "branches"
             },
             {
@@ -142,7 +137,7 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Saved node position in the Branches editor. Absent coordinates use a grid.",
+              "description": "Branches editor only: horizontal position of this page's node in graph pixels (nodes are up to 200 wide, so\nspace columns about 300 apart). Absent coordinates use a three-column grid; overlapping nodes are shifted on\ndisplay.",
               "fieldName": "nodeX"
             },
             {
@@ -151,7 +146,7 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Saved vertical node position in the Branches editor.",
+              "description": "Branches editor only: vertical position of this page's node in graph pixels (space rows about 150 apart).\nAbsent coordinates use a three-column grid.",
               "fieldName": "nodeY"
             },
             {
@@ -160,7 +155,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Data URI string for the page thumbnail (e.g., \"data:image/png;base64,...\").\nUsed to display a preview image for the page.",
+              "description": "Editor-generated preview of the page as an image data URI, shown in the Slides thumbnail strip and recaptured\neach time the page is shown. Omit it when authoring; until it is captured the thumbnail stays blank.",
               "fieldName": "thumbnail"
             }
           ],
@@ -197,8 +192,22 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Display authored content in Tabs, Slides, Carousel, or Branches, with Tabs by default.\n\nAuthors add `webwriter-page` children. Slides (\"pages\") shows preview cards, Carousel (\"carousel\") shows\ncompact controls over the page, and Tabs (\"tabs\") shows a tab strip. Thumbnails are drawn in the editor\nwith a capture library that loads on first use.\nThe \"branches\" view adds an editing-only Scene graph. Node labels, start page, positions and choices\nare saved on the authored pages; the bottom pane edits choices and lets readers follow them.\nThe graph has no reading-mode controls, and Branches hides completion indicators.\nIn use mode the arrow keys, the controls and swipes in fullscreen move between pages. The arrow keys leave\ntext entry, Alt and Meta combinations alone. Every thumbnail and tab has a button that selects its page;\nin edit mode Space or Enter on the thumbnail itself picks it up for reordering.\n\nSet `orientation=\"portrait\"` for a 9:16 page, or use the default `landscape` for 16:9.\nThe orientation applies to all views, fullscreen, and preview cards.\n\nThe widget follows the page theme: `--ww-text-color`, `--ww-font-family`, and `--ww-theme-accent-1` (the\nselected thumbnail). On paper it prints all pages one after another and leaves out the controls.\n\nConversions: a `section` becomes pages (its nested `section` children become one page each, otherwise the\nsection is one page). Each page converts to a `details` element with its label as the summary.\nThe thumbnails are not carried over.\n\nSignals: `page` is the number of the current page, starting at 1; `count` is the number of pages.\nBoth change when readers or authors move to another page.\n\nEnable `completion-indicators` to mark pages read after switching away, once opened and scrolled to the bottom.\nA checkmark on each read tab/preview and an aggregate checkmark in the controls show progress.\nProgress is local to this widget instance, is not saved in authored HTML, and does not advance in edit mode.\n\nKnown limitation: in edit mode the drag module sets `touch-action: none` on the thumbnails, so on a touch\nscreen the thumbnail strip cannot be scrolled by dragging on a thumbnail; the select buttons still work.",
+          "description": "Shows its `webwriter-page` children one page at a time: as tabs (default), as slides with a thumbnail strip,\nas a compact carousel, or as a branching scenario in which readers move only by the choices of each page.\nWrite only `webwriter-page` children, at least one, in reading order, and pick the view with `type`.\nFor branching, set `type=\"branches\"` and `start-page`, and give every page a unique `page-key` and its\nchoices in `branches`; a page without choices is an ending.\n\nOutside Branches, readers also move with the arrow keys and, in fullscreen, by swiping. On paper all pages\nprint one after another without the controls. A `section` converts to pages (one per nested `section`,\notherwise one page); a page converts to a `details` element with its label as the summary.",
           "name": "WebwriterPages",
+          "cssProperties": [
+            {
+              "description": "Text color of the controls, tabs and Branches pane; inherited when unset.",
+              "name": "--ww-text-color"
+            },
+            {
+              "description": "Font of the controls, tabs and Branches pane; inherited when unset.",
+              "name": "--ww-font-family"
+            },
+            {
+              "description": "Accent color of the selected thumbnail or tab, focus rings and Branches controls.",
+              "name": "--ww-theme-accent-1"
+            }
+          ],
           "cssParts": [
             {
               "description": "The pane of thumbnails and controls below or beside the page.",
@@ -227,8 +236,8 @@
           ],
           "slots": [
             {
-              "description": "Page elements to be displayed (should be `webwriter-page` components only).",
-              "name": "default"
+              "description": "`webwriter-page` elements only, one per page, in reading order (at least one).",
+              "name": ""
             }
           ],
           "members": [
@@ -277,43 +286,11 @@
             },
             {
               "kind": "field",
-              "name": "msg",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "authoredType",
-              "type": {
-                "text": "PagesLayout"
-              },
-              "privacy": "private",
-              "default": "\"tabs\"",
-              "attribute": "type"
-            },
-            {
-              "kind": "field",
-              "name": "legacyHidePagination",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "attribute": "hide-pagination"
-            },
-            {
-              "kind": "field",
               "name": "type",
               "type": {
-                "text": "PagesLayout"
+                "text": "\"tabs\" | \"pages\" | \"carousel\" | \"branches\""
               },
-              "description": "The current view, stored in the `type` attribute."
+              "description": "The current view (`\"tabs\"`, `\"pages\"`, `\"carousel\"` or `\"branches\"`), read from the `type` attribute.\nSetting it writes `type` and removes the deprecated `hide-pagination`; `null` removes `type` (Tabs)."
             },
             {
               "kind": "field",
@@ -322,7 +299,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Stable key of the first page in Branches; an absent key starts at the first page.",
+              "description": "Branches only: the `page-key` of the page readers see first, e.g. `start-page=\"intro\"`. Absent, empty or\nunknown keys start at the first child page. Removing the start page in the editor removes this attribute.",
               "attribute": "start-page",
               "reflects": true
             },
@@ -333,7 +310,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Mark pages read on leaving them after reaching their bottom. Reader-local; off by default.",
+              "description": "Checkmarks each tab or thumbnail whose page the reader saw to its end and then left; a checkmark in the controls\nturns green once all pages count (Carousel shows only that one). The last page counts only after moving back.\nProgress is not saved and resets on reload. Off in edit mode and with `type=\"branches\"`.",
               "attribute": "completion-indicators",
               "reflects": true
             },
@@ -344,7 +321,7 @@
                 "text": "\"landscape\" | \"portrait\""
               },
               "default": "\"landscape\"",
-              "description": "Page orientation: 16:9 landscape or 9:16 portrait.",
+              "description": "Page shape in every view, fullscreen and the preview cards: `\"landscape\"` (default) 16:9, `\"portrait\"` 9:16.\nAny other value means landscape. `page-aspect-ratio` overrides the page ratio.",
               "attribute": "orientation",
               "reflects": true
             },
@@ -355,100 +332,9 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Optional page width/height ratio, clamped to 0.5–3. Without it, orientation supplies the ratio.",
+              "description": "Optional custom page width/height ratio as a decimal number, e.g. `1.333` for 4:3 or `1` for square; clamped\nto 0.5–3. Overrides the ratio of `orientation`; absent or non-numeric values use `orientation`.",
               "attribute": "page-aspect-ratio",
               "reflects": true
-            },
-            {
-              "kind": "field",
-              "name": "aspectPreview",
-              "type": {
-                "text": "number | null"
-              },
-              "privacy": "private",
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectEditing",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectFullscreen",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#lastPageRatio",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectCaptureRevision",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#resetAspectDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectResize",
-              "privacy": "private",
-              "default": "new PageAspectResize({ read: () => { const stage = this.renderRoot.querySelector(\".page-stage\"); if (!this.isConnected || !this.#permissions.editing || !stage) return null; const rect = stage.getBoundingClientRect(); return { ratio: this.#pageRatio, width: rect.width, height: rect.height }; }, preview: ratio => { if (ratio !== this.aspectPreview) this.#aspectCaptureRevision++; this.aspectPreview = ratio; }, commit: ratio => transaction(this, async () => { if (!this.isConnected || !this.#permissions.editing) return; this.pageAspectRatio = ratio; await this.updateComplete; await this.#waitForThumbnail(); }), })"
-            },
-            {
-              "kind": "field",
-              "name": "#pageRatio",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "#positionAspectLabel",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#resizePagePointerDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -472,300 +358,6 @@
               },
               "default": "0",
               "description": "Index of the currently active page."
-            },
-            {
-              "kind": "field",
-              "name": "tabScroll",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ backward: false, forward: false }"
-            },
-            {
-              "kind": "field",
-              "name": "#tabScroller",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tabResizeObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageAttributesObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (records.some((record) => (record.target.parentNode === this && (record.target as Element).localName === \"webwriter-page\") || (this.type === \"branches\" && (record.attributeName === \"id\" || record.type === \"childList\")) )) { this.requestUpdate(); } })"
-            },
-            {
-              "kind": "field",
-              "name": "#documentSignalObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (this.type !== \"branches\") return; const affectsSignalLookup = records.some((record) => { if (this.contains(record.target)) return false; if (record.type === \"attributes\") return record.attributeName === \"id\"; return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && (node.localName.includes(\"-\") || node.hasAttribute(\"id\") || node.querySelector(\"[id]\")) ); }); if (affectsSignalLookup) this.requestUpdate(); })"
-            },
-            {
-              "kind": "field",
-              "name": "#pendingSignalTags",
-              "privacy": "private",
-              "default": "new Set<string>()"
-            },
-            {
-              "kind": "field",
-              "name": "#page",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#count",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "readonly": true,
-              "default": "{ page: this.#page, count: this.#count }",
-              "description": "Public signals: the current page number (from 1) and the number of pages."
-            },
-            {
-              "kind": "field",
-              "name": "#actionsDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ duplicateActivePage: true, removeActivePage: true }"
-            },
-            {
-              "kind": "field",
-              "name": "#lifecycle",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeFinished",
-              "privacy": "private",
-              "type": {
-                "text": "() => void | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#thumbnailTask",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartX",
-              "privacy": "private",
-              "type": {
-                "text": "number | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartY",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#touchTarget",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#completedPages",
-              "privacy": "private",
-              "default": "new Set<WebwriterPage>()"
-            },
-            {
-              "kind": "field",
-              "name": "#completionPage",
-              "privacy": "private",
-              "type": {
-                "text": "WebwriterPage | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionVisible",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#completionReachedBottom",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#completionIntersection",
-              "privacy": "private",
-              "type": {
-                "text": "IntersectionObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionMutation",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#readingBranches",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "branchGraphExpanded",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#branchPageAnimation",
-              "privacy": "private",
-              "type": {
-                "text": "Animation | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightedWidgets",
-              "privacy": "private",
-              "type": {
-                "text": "Element[]"
-              },
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "#highlightAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "highlightRects",
-              "type": {
-                "text": "Array<{ top: number; left: number; width: number; height: number }>"
-              },
-              "privacy": "private",
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setInterval> | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorRoot",
-              "privacy": "private",
-              "type": {
-                "text": "ParentNode | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchAvailabilityKey",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\""
             },
             {
               "kind": "field",
@@ -808,86 +400,6 @@
               "readonly": true
             },
             {
-              "kind": "field",
-              "name": "#handleFullscreenChange",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#stopCompletionTracking",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#syncCompletionTracking",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#queueCompletionCheck",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#checkCompletion",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#updateTabScroll",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#scrollTabs",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setPageLabel",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setBranches",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#addPageChoice",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#addBranchPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#moveBranchPages",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setStartPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#followBranch",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#openBranchPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#fadeInBranchPage",
-              "privacy": "private"
-            },
-            {
               "kind": "method",
               "name": "loadSections",
               "return": {
@@ -917,7 +429,8 @@
             },
             {
               "kind": "method",
-              "name": "duplicateActivePage"
+              "name": "duplicateActivePage",
+              "description": "Duplicate the active page; see `duplicatePage`."
             },
             {
               "kind": "method",
@@ -931,35 +444,7 @@
                   }
                 }
               ],
-              "description": "Add a new empty page element. Optionally insert after given index."
-            },
-            {
-              "kind": "method",
-              "name": "#createPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#addPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
+              "description": "Add a page with an empty paragraph after the page at `index` (at the end without it) and show it."
             },
             {
               "kind": "method",
@@ -972,20 +457,7 @@
                   }
                 }
               ],
-              "description": "Duplicate an existing page at given index."
-            },
-            {
-              "kind": "method",
-              "name": "#duplicatePage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
+              "description": "Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`."
             },
             {
               "kind": "method",
@@ -1003,25 +475,7 @@
                   }
                 }
               ],
-              "description": "Remove a page and return editor selection to the surviving active page's start."
-            },
-            {
-              "kind": "method",
-              "name": "#selectPageStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "page",
-                  "type": {
-                    "text": "WebwriterPage"
-                  }
-                },
-                {
-                  "name": "{ firstElementOnly = false }",
-                  "default": "{}"
-                }
-              ],
-              "description": "Return document editing to the first content of the page."
+              "description": "Remove the page at `pageIndex` unless it is the only one, together with the choices that lead to it and\n`start-page` if it named it, and return editor selection to the start of the page shown next."
             },
             {
               "kind": "method",
@@ -1036,88 +490,7 @@
                   "default": "1"
                 }
               ],
-              "description": "Activate the next page element."
-            },
-            {
-              "kind": "method",
-              "name": "#handleSelectionChange",
-              "privacy": "private",
-              "description": "Follows the selection to the page that contains it."
-            },
-            {
-              "kind": "method",
-              "name": "#handleKeyDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ],
-              "description": "Handles keyboard navigation for the sequence of pages.\nArrowRight advances to the next page, ArrowLeft goes back.\nOnly possible in preview mode."
-            },
-            {
-              "kind": "method",
-              "name": "#takesText",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "Whether the element is a place where arrow keys move a caret or a value."
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the start of a touch event for swipe navigation.\nRecords the initial touch position and target element.\nOnly active in fullscreen mode."
-            },
-            {
-              "kind": "method",
-              "name": "#isInteractiveTarget",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "Element | null"
-                  }
-                }
-              ],
-              "description": "Determines if the given element or any of its ancestors (up to the sequence of pages container) is an interactive element.\nUsed to prevent swipe navigation when interacting with widgets or interactive elements."
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchEnd",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the end of a touch event for swipe navigation.\nDetermines the swipe direction and navigates to the next or previous page accordingly.\nIgnores swipes on interactive elements or if the swipe distance is too small."
+              "description": "Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page."
             },
             {
               "kind": "method",
@@ -1150,82 +523,6 @@
                   "name": "index"
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "#waitForThumbnail",
-              "privacy": "private",
-              "description": "Keep ratio snapshots in the same undo step, including a debounce replaced by a newer capture."
-            },
-            {
-              "kind": "method",
-              "name": "onDragCommit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ],
-              "description": "Moves the dragged page to the place the drop resolved to.\nThe thumbnails and tabs stand for the authored `webwriter-page` children,\nso the commit moves the page itself and the lifted item settles at the new layout."
-            },
-            {
-              "kind": "field",
-              "name": "#watchPendingSignalTags",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setHighlightedWidgets",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#updateHighlightRects",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#branchAvailabilitySnapshot",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "string"
-                }
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#checkBranchConditions",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#scheduleBranchConditionCheck",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#stopConditionMonitoring",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#syncConditionMonitoring",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#view",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "PagesView"
-                }
-              },
-              "description": "The sequence of pages as seen by the strip and control components."
             }
           ],
           "events": [
@@ -1233,25 +530,18 @@
               "name": "optionschange",
               "type": {
                 "text": "Event"
-              }
+              },
+              "description": "Tells the editor that the view or the availability of the page actions changed."
             }
           ],
           "attributes": [
             {
+              "type": {
+                "text": "\"tabs\" | \"pages\" | \"carousel\" | \"branches\""
+              },
+              "description": "`\"tabs\"`: a tab strip with the page labels; `\"pages\"`: slides with a thumbnail strip that readers click to move, without previous/next buttons; `\"carousel\"`: compact previous/next controls over the page; `\"branches\"`: readers move only by each page's choices. Any other value means `\"tabs\"`. Older documents may add the deprecated `hide-pagination` to `type=\"pages\"`, which shows Carousel; write `type=\"carousel\"` instead.",
               "name": "type",
-              "type": {
-                "text": "PagesLayout"
-              },
-              "default": "\"tabs\"",
-              "fieldName": "authoredType"
-            },
-            {
-              "name": "hide-pagination",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "legacyHidePagination"
+              "default": "\"tabs\""
             },
             {
               "name": "start-page",
@@ -1259,7 +549,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Stable key of the first page in Branches; an absent key starts at the first page.",
+              "description": "Branches only: the `page-key` of the page readers see first, e.g. `start-page=\"intro\"`. Absent, empty or\nunknown keys start at the first child page. Removing the start page in the editor removes this attribute.",
               "fieldName": "startPage"
             },
             {
@@ -1268,7 +558,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Mark pages read on leaving them after reaching their bottom. Reader-local; off by default.",
+              "description": "Checkmarks each tab or thumbnail whose page the reader saw to its end and then left; a checkmark in the controls\nturns green once all pages count (Carousel shows only that one). The last page counts only after moving back.\nProgress is not saved and resets on reload. Off in edit mode and with `type=\"branches\"`.",
               "fieldName": "completionIndicators"
             },
             {
@@ -1277,7 +567,7 @@
                 "text": "\"landscape\" | \"portrait\""
               },
               "default": "\"landscape\"",
-              "description": "Page orientation: 16:9 landscape or 9:16 portrait.",
+              "description": "Page shape in every view, fullscreen and the preview cards: `\"landscape\"` (default) 16:9, `\"portrait\"` 9:16.\nAny other value means landscape. `page-aspect-ratio` overrides the page ratio.",
               "fieldName": "orientation"
             },
             {
@@ -1286,7 +576,7 @@
                 "text": "number | undefined"
               },
               "default": "undefined",
-              "description": "Optional page width/height ratio, clamped to 0.5–3. Without it, orientation supplies the ratio.",
+              "description": "Optional custom page width/height ratio as a decimal number, e.g. `1.333` for 4:3 or `1` for square; clamped\nto 0.5–3. Overrides the ratio of `orientation`; absent or non-numeric values use `orientation`.",
               "fieldName": "pageAspectRatio"
             }
           ],
@@ -1294,6 +584,18 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "page",
+              "shape": "number",
+              "description": "Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the\nnumber of steps taken). It changes when readers or authors move to another page."
+            },
+            {
+              "name": "count",
+              "shape": "number",
+              "description": "Number of pages."
+            }
+          ],
           "tagName": "webwriter-pages",
           "customElement": true
         }
