@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Pages (`@webwriter/pages@3.1.3`)
-[License: MIT](LICENSE) · Version 3.1.3 · `npm install @webwriter/pages`
+# Pages (`@webwriter/pages@3.2.0`)
+[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/pages`
 
 Present content as slides, tabs, carousels, or branching pages.
 <!-- webwriter:metadata:end -->
