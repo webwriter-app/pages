@@ -96,7 +96,7 @@ export function renderBranchChoices(
                 closePopup(dialog, addButton(dialog));
                 return;
             }
-            const siblings = Array.from(page.parentElement?.children ?? []).filter((el): el is WebwriterPage => el.localName === "webwriter-page");
+            const siblings = Array.from(page.parentElement?.children ?? []).filter((el): el is WebwriterPage => el.localName === page.localName);
             const target = siblings.find((candidate) => pageKey(candidate) === destination);
             const current = readBranches(page);
             if (!target || target === page || current.some((branch) => branch.target === destination && branch.target !== original)) return;
@@ -196,7 +196,10 @@ export function renderBranchChoices(
                 </div>`;
             })}
             ${addition ? html`<button type="button" class="add-choice" popovertarget=${addId} aria-haspopup="dialog" title=${view.msg("Add choice")} aria-label=${view.msg("Add choice")}
-                @click=${(event: MouseEvent) => fallbackPopup(event, addId, addition.prepare, addition.syncHighlights)}><sl-icon src=${plusIcon} aria-hidden="true"></sl-icon></button>${addition.content}` : nothing}
+                @click=${(event: MouseEvent) => fallbackPopup(event, addId, addition.prepare, addition.syncHighlights)}><sl-icon src=${plusIcon} aria-hidden="true"></sl-icon></button>
+                ${view.pages.some((candidate) => readBranches(candidate).length) ? nothing
+                    : html`<span class="choice-placeholder">${view.msg("Add choices")}</span>`}
+                ${addition.content}` : nothing}
         </nav>
         <div class="branch-tools">
             ${view.editing ? html`<button type="button" class="graph-toggle" aria-expanded=${String(graphExpanded)} aria-controls="branch-editor" aria-label=${toggleLabel} title=${toggleLabel}

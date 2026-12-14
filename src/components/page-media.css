@@ -1,10 +1,11 @@
 /* Light-DOM descendants of <picture> cannot be reached through ::slotted(). */
-webwriter-page:has(> :is(picture, img, video, audio, svg, canvas, iframe, embed, object):only-child) {
+:is(webwriter-page, webwriter-branching-page):has(> :is(picture, img, video, audio, svg, canvas, iframe, embed, object):only-child) {
     padding: 0;
 }
 
-webwriter-page > :is(picture, img, video, audio, svg, canvas, iframe, embed, object):only-child,
-webwriter-page > picture:only-child > img {
+:is(webwriter-page, webwriter-branching-page):not(:where(:is(webwriter-slides, webwriter-pages[type="pages"]:not([hide-pagination])[role~="document"]) > *))
+    > :is(picture, img, video, audio, svg, canvas, iframe, embed, object):only-child,
+:is(webwriter-page, webwriter-branching-page) > picture:only-child > img {
     display: block;
     box-sizing: border-box;
     inline-size: 100% !important;
@@ -13,4 +14,19 @@ webwriter-page > picture:only-child > img {
     max-block-size: 100%;
     margin: 0;
     object-fit: contain;
+}
+
+/* Positioned slide items use their own bounds even when alone on a page. */
+:is(webwriter-slides, webwriter-pages[type="pages"]:not([hide-pagination])[role~="document"]) > webwriter-page {
+    > :not(style, script, link, meta, template) {
+        position: absolute;
+        box-sizing: border-box;
+        margin: 0;
+        max-inline-size: none;
+    }
+
+    > p:not([is]) {
+        inline-size: max-content;
+        min-inline-size: 25px;
+    }
 }

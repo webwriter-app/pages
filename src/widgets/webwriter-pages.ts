@@ -38,10 +38,10 @@ type Labelled = { msg: MsgFn };
 type PagesLayout = "tabs" | "pages" | "carousel" | "branches";
 
 /**
- * Shows its `webwriter-page` children one page at a time: as tabs (default), as slides with a thumbnail strip,
+ * Shows its `webwriter-page` children one page at a time as tabs (default),
  * as a compact carousel, or as a branching scenario in which readers move only by the choices of each page.
  * Write only `webwriter-page` children, at least one, in reading order, and pick the view with `type`.
- * For branching, set `type="branches"` and `start-page`, and give every page a unique `page-key` and its
+ * For new scenarios use <webwriter-branching-scenario>. For legacy scenarios, set `type="branches"` and `start-page`, and give every page a unique `page-key` and its
  * choices in `branches`; a page without choices is an ending.
  *
  * Outside Branches, readers also move with the arrow keys and, in fullscreen, by swiping. On paper all pages
@@ -49,7 +49,7 @@ type PagesLayout = "tabs" | "pages" | "carousel" | "branches";
  * otherwise one page); a page converts to a `details` element with its label as the summary.
  *
  * @attr {"tabs" | "pages" | "carousel" | "branches"} [type="tabs"] - `"tabs"`: a tab strip with the page labels;
- * `"pages"`: slides with a thumbnail strip that readers click to move, without previous/next buttons; `"carousel"`:
+ * `"pages"`: legacy slides (use `webwriter-slides` for new decks); `"carousel"`:
  * compact previous/next controls over the page; `"branches"`: readers move only by each page's choices. Any other
  * value means `"tabs"`. Older documents may add the deprecated `hide-pagination` to `type="pages"`, which shows
  * Carousel; write `type="carousel"` instead.
@@ -89,7 +89,7 @@ export class WebwriterPages extends LitElementWw {
     static convertFrom = { section: "loadSections" };
     static convertTo = { details: "toDetails" };
 
-    static options = {
+    static options: Record<string, Declared<OptionDeclaration>> = {
         type: {
             type: "select",
             control: "select",
@@ -97,9 +97,7 @@ export class WebwriterPages extends LitElementWw {
             label: (widget: Labelled) => widget.msg("View"),
             options: [
                 { value: "tabs", label: (widget: Labelled) => widget.msg("Tabs") },
-                { value: "pages", label: (widget: Labelled) => widget.msg("Slides") },
                 { value: "carousel", label: (widget: Labelled) => widget.msg("Carousel") },
-                { value: "branches", label: (widget: Labelled) => widget.msg("Branches") },
             ],
         },
         completionIndicators: {
@@ -107,6 +105,19 @@ export class WebwriterPages extends LitElementWw {
             label: (widget: Labelled) => widget.msg("Show completion indicators"),
         },
     } satisfies Record<string, Declared<OptionDeclaration>>;
+
+    get options() {
+        const options = resolveDeclarations<OptionDeclaration>(this, (this.constructor as typeof WebwriterPages).options)!;
+        // Existing decks and scenarios can still display their saved view.
+        const view = options.type;
+        if (this.type === "pages" && view?.type === "select") {
+            view.options?.splice(1, 0, { value: "pages", label: this.msg("Slides") });
+        }
+        if (this.type === "branches" && view?.type === "select") {
+            view.options?.push({ value: "branches", label: this.msg("Branches") });
+        }
+        return options;
+    }
 
     static actions = {
         addPage: { label: (widget: Labelled) => widget.msg("Add"), buttonGroup: "pages", icon: "Plus", intent: "default" },
@@ -125,6 +136,19 @@ export class WebwriterPages extends LitElementWw {
     private readonly msg = this.localize.msg;
 
     #permissions = new Permissions(this);
+    #internals = this.attachInternals();
+
+    /** Lets the editor indicate a selection of the widget itself. */
+    get selectionStates() { return this.#internals.states; }
+
+    #syncSelectionWithin() {
+        const selection = this.ownerDocument.getSelection();
+        if (selection?.rangeCount && (this.contains(selection.anchorNode) || this.contains(selection.focusNode))) {
+            this.selectionStates.add("ww-page-selection");
+        } else {
+            this.selectionStates.delete("ww-page-selection");
+        }
+    }
 
     /**
      * @internal The `type` attribute as authored. The class JSDoc documents the attribute; the `type` getter also
@@ -245,12 +269,14 @@ export class WebwriterPages extends LitElementWw {
         });
     }
 
-    /**
-     * All `webwriter-page` elements.
-     * Represents the individual pages in the sequence of pages.
-     */
-    @queryAssignedElements({ selector: "webwriter-page" })
-    protected accessor pages!: WebwriterPage[];
+    protected get pageTag() { return "webwriter-page"; }
+
+    @queryAssignedElements()
+    private accessor assignedPages!: Element[];
+
+    protected get pages() {
+        return this.assignedPages.filter((child): child is WebwriterPage => child.localName === this.pageTag);
+    }
 
     /** Index of the currently active page. */
     @state()
@@ -259,11 +285,39 @@ export class WebwriterPages extends LitElementWw {
     @state()
     private accessor tabScroll = { backward: false, forward: false };
 
+    // Measure the host, never the fitted slide: moving the strip must not
+    // change the input to the next layout decision.
+    @state() private accessor slideBounds = { width: 0, height: 0 };
+    #slideObserver?: ResizeObserver;
+
+    #fitSlides(ratio: number) {
+        const { width, height } = this.slideBounds;
+        const gutter = Math.min(16, height / 20);
+        const thumb = Math.min(width * 0.3, 114, 64 * ratio);
+        const rail = thumb + 64;
+        const strip = 100;
+        const fit = (w: number, h: number) => Math.min(1280, w - 2 * gutter, (h - 2 * gutter) * ratio);
+        const bottom = fit(width, height - strip);
+        const left = fit(width - rail, height);
+        // Keep the strip below whenever both arrangements fit equally well.
+        const side = left > bottom && height >= 192;
+        return {
+            side,
+            styles: {
+                "--_slide-width": Math.max(1, side ? left : bottom) + "px",
+                "--_slide-gutter": gutter + "px",
+                "--_thumb-width": thumb + "px",
+                "--_rail-width": rail + "px",
+                "--_strip-height": strip + "px",
+            },
+        };
+    }
+
     #tabScroller: HTMLElement | null = null;
     #tabResizeObserver?: ResizeObserver;
     #pageAttributesObserver = new MutationObserver((records) => {
         if (records.some((record) =>
-            (record.target.parentNode === this && (record.target as Element).localName === "webwriter-page")
+            (record.target.parentNode === this && (record.target as Element).localName === this.pageTag)
             || (this.type === "branches" && (record.attributeName === "id" || record.type === "childList"))
         )) {
             this.requestUpdate();
@@ -328,6 +382,22 @@ export class WebwriterPages extends LitElementWw {
         };
     }
 
+    /** Identify the current layout from authored settings, including legacy slide decks. */
+    get layoutState() {
+        if (this.type === "branches") return { variant: "branches" };
+        if (this.type === "pages") return { defaultAttributes: ["type"], surfaceDefaultAttributes: ["thumbnail"] };
+        if (this.type === "tabs") return {
+            defaultChild: this.querySelector<WebwriterPage>(":scope > webwriter-page") ?? undefined,
+            surfaceDefaultAttributes: ["thumbnail"],
+        };
+        return null;
+    }
+
+    /** The editor can position content on the active slide in a block or full-page deck. */
+    get editingSurface(): WebwriterPage | null {
+        return this.type === "pages" ? this.activePage ?? null : null;
+    }
+
     /** The active page element based on the activePageIndex. */
     get activePage(): WebwriterPage {
         return this.pages[this.activePageIndex];
@@ -374,7 +444,8 @@ export class WebwriterPages extends LitElementWw {
 
         window.addEventListener("keydown", this.#aspectResize.cancelOnEscape, { capture: true, signal });
         window.addEventListener("keydown", (e) => this.#handleKeyDown(e), { signal });
-        document.addEventListener("selectionchange", () => this.#handleSelectionChange(), { passive: true, signal });
+        this.#syncSelectionWithin();
+        this.ownerDocument.addEventListener("selectionchange", () => this.#handleSelectionChange(), { passive: true, signal });
         this.addEventListener("touchstart", (e) => this.#handleTouchStart(e), { passive: true, signal });
         this.addEventListener("touchend", (e) => this.#handleTouchEnd(e), { passive: true, signal });
         this.addEventListener("scroll", (e) => {
@@ -391,12 +462,15 @@ export class WebwriterPages extends LitElementWw {
     disconnectedCallback() {
         super.disconnectedCallback?.();
         this.#lifecycle?.abort();
+        this.selectionStates.delete("ww-page-selection");
         this.#lifecycle = undefined;
         clearTimeout(this.#changeTimer);
         this.#changeFinished?.();
         this.#changeFinished = undefined;
         this.#tabResizeObserver?.disconnect();
         this.#tabScroller = null;
+        this.#slideObserver?.disconnect();
+        this.#slideObserver = undefined;
         this.#pageAttributesObserver.disconnect();
         this.#documentSignalObserver.disconnect();
         this.#pendingSignalTags.clear();
@@ -456,6 +530,15 @@ export class WebwriterPages extends LitElementWw {
             if (this.#permissions.editing) this.changePage(this.activePageIndex);
         }
         this.#lastPageRatio = ratio;
+        if (this.type === "pages" && !this.#slideObserver && this.isConnected) {
+            this.#slideObserver = new ResizeObserver(([entry]) => {
+                if (entry) this.slideBounds = entry.contentRect;
+            });
+            this.#slideObserver.observe(this);
+        } else if (this.type !== "pages" && this.#slideObserver) {
+            this.#slideObserver.disconnect();
+            this.#slideObserver = undefined;
+        }
         const scroller = this.renderRoot.querySelector<HTMLElement>(".page-tabs-wrapper");
         if (scroller !== this.#tabScroller) {
             this.#tabResizeObserver?.disconnect();
@@ -703,14 +786,14 @@ export class WebwriterPages extends LitElementWw {
     loadSections(fragment: DocumentFragment): boolean {
         const source = fragment.firstElementChild;
         if (source?.localName !== "section") return false;
-        this.replaceChildren(...sectionToPages(source, this.ownerDocument));
+        this.replaceChildren(...sectionToPages(source, this.ownerDocument, this.pageTag));
         this.activePageIndex = 0;
         return true;
     }
 
     /** One `details` per page with its label as summary; `null` without pages. */
     toDetails(): DocumentFragment | null {
-        const pages = Array.from(this.children).filter((child) => child.localName === "webwriter-page");
+        const pages = Array.from(this.children).filter((child) => child.localName === this.pageTag);
         if (!pages.length) return null;
         const fragment = this.ownerDocument.createDocumentFragment();
         fragment.append(...pages.map((page, index) => pageToDetails(page, this.ownerDocument, this.msg("Page") + " " + (index + 1))));
@@ -720,17 +803,17 @@ export class WebwriterPages extends LitElementWw {
     /** Duplicate the active page; see `duplicatePage`. */
     duplicateActivePage() { this.duplicatePage(this.activePageIndex); }
 
-    /** Add a page with an empty paragraph after the page at `index` (at the end without it) and show it. */
+    /** Add a page after the page at `index` or at the end and show it. Full-page slides start blank. Other pages start with an empty paragraph. */
     addPage(index?: number) {
         transaction(this, () => this.#addPage(index));
     }
 
     #createPage(index?: number) {
-        const page = this.ownerDocument.createElement(
-            "webwriter-page"
-        ) as WebwriterPage;
-        const p = this.ownerDocument.createElement("p");
-        page.appendChild(p);
+        const page = this.ownerDocument.createElement(this.pageTag) as WebwriterPage;
+        // A slide starts as an empty positioning surface, like the snippet.
+        if (this.type !== "pages" || !this.matches('webwriter-slides, [role~="document"]')) {
+            page.appendChild(this.ownerDocument.createElement("p"));
+        }
 
         if (index !== undefined && index >= 0 && index < this.pages.length) {
             const refPage = this.pages[index];
@@ -748,9 +831,7 @@ export class WebwriterPages extends LitElementWw {
 
         // A shadow control keeps its focus and capture; external actions start writing in the new page.
         const selection = (this.renderRoot as ShadowRoot).activeElement ? null : this.ownerDocument.getSelection();
-        if (selection) {
-            selection.setBaseAndExtent(page.firstElementChild!, 0, page.firstElementChild!, 0);
-        }
+        selection?.setPosition(page.firstElementChild ?? page, 0);
         return this.updateComplete;
     }
 
@@ -857,6 +938,7 @@ export class WebwriterPages extends LitElementWw {
 
     /** Follows the selection to the page that contains it. */
     #handleSelectionChange() {
+        this.#syncSelectionWithin();
         if ((this.renderRoot as ShadowRoot).activeElement?.classList.contains("page-label-input")) return;
         const selectedPageIndex = this.pages?.findIndex((page) =>
             document.getSelection()?.containsNode(page, true)
@@ -1158,6 +1240,15 @@ export class WebwriterPages extends LitElementWw {
         this.#branchAvailabilityKey = this.#branchAvailabilitySnapshot();
     }
 
+    #showBranchPlaceholder() {
+        const page = this.activePage;
+        if (!page || this.branchGraphExpanded || pageKey(page) !== (this.startPage || pageKey(this.pages[0]))) return false;
+        // A blank editing line may contain the browser's caret break.
+        const block = page.firstElementChild;
+        return (!block || (block === page.lastElementChild && block.matches("br, p:empty, p:has(> br:only-child)")))
+            && !page.textContent?.trim();
+    }
+
     /** The sequence of pages as seen by the strip and control components. */
     #view(): PagesView {
         return {
@@ -1199,14 +1290,20 @@ export class WebwriterPages extends LitElementWw {
         const branches = layout === "branches";
         const carousel = layout === "carousel";
         const ratio = this.aspectPreview ?? this.#pageRatio;
+        const slides = layout === "pages" ? this.#fitSlides(ratio) : undefined;
         return html`
-            <div class="pages-layout ${layout}-view" style=${styleMap({ "--_page-ratio": String(ratio), "--_preview-ratio": String(this.orientation === "portrait" ? 9 / 16 : 16 / 9) })}
+            <div class="pages-layout ${layout}-view" ?data-side=${slides?.side}
+                style=${styleMap({ ...slides?.styles, "--_page-ratio": String(ratio), "--_preview-ratio": String(this.orientation === "portrait" ? 9 / 16 : 16 / 9) })}
                 role=${carousel ? "region" : nothing} aria-label=${carousel ? this.msg("Pages") : nothing}
                 aria-roledescription=${carousel ? this.msg("Carousel") : nothing}>
                 ${layout === "tabs" ? renderTabs(view) : nothing}
                 <div class="page-viewport">
                     <div class="page-surface">
                         <div class="page-stage" tabindex=${branches ? "-1" : nothing}><slot class=${branches && view.editing && this.branchGraphExpanded ? "graph-preview-pages" : ""} ?inert=${branches && view.editing && this.branchGraphExpanded}></slot>
+                            ${branches && view.editing && this.#showBranchPlaceholder() ? html`
+                                <div class="branch-placeholder" contenteditable="false">
+                                    <p>${this.msg("Each choice opens a different page. Edit these pages and connect their nodes to create your own scenario.")}</p>
+                                </div>` : nothing}
                             ${branches && view.editing ? html`<pages-branches id="branch-editor" part="branch-editor" contenteditable="false"
                                 ?hidden=${!this.branchGraphExpanded} .collapsed=${!this.branchGraphExpanded}
                                 .view=${view} .pageRatio=${ratio} .startKey=${this.startPage || pageKey(view.pages[0])}

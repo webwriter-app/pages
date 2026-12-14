@@ -3,6 +3,7 @@ import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
 import { computed, LitElementWw, signal } from "@webwriter/lit";
+import "../src/widgets/webwriter-branching-scenario";
 import "../src/widgets/webwriter-pages";
 import "../src/widgets/webwriter-page";
 import { frame, items, mount, pages, steps, unmountAll, until } from "./helpers";
@@ -11,7 +12,8 @@ import type { PagesBranches } from "../src/components/pages-branches";
 import type { PagesChoiceConditions } from "../src/components/pages-choice-conditions";
 import { pageKey, readBranches } from "../src/model/page-branches";
 import { readBranchConditions, readBranchMatch, readBranchUnmetMode } from "../src/model/branch-conditions";
-import snippet from "../snippets/branching-scenario.html";
+import starter from "../snippets/branching-scenario.html";
+import sampleScenario from "./sample-scenario.html";
 import { testBranchModel } from "./branches-model";
 import { testBranchNodeLayout } from "./branch-node-layout";
 import { nodePreviewResolution } from "../src/components/page-thumbnail";
@@ -23,7 +25,8 @@ testBranchNodeLayout();
 describe("Pages Branches view", function () {
     beforeEach(() => { document.designMode = "off"; });
     afterEach(() => { unmountAll(); document.designMode = "off"; });
-    const authorSnippet = () => snippet.replace("<webwriter-pages ", '<webwriter-pages contenteditable="true" ');
+    const blankScenario = () => starter.replace("<webwriter-branching-scenario ", '<webwriter-branching-scenario contenteditable="true" ');
+    const authorSnippet = () => sampleScenario.replace("<webwriter-pages ", '<webwriter-pages contenteditable="true" ');
     const editor = async (widget: WebwriterPages) => {
         const element = await until(() => widget.shadowRoot!.querySelector<PagesBranches>("pages-branches"));
         if (element.hidden) {
@@ -41,8 +44,75 @@ describe("Pages Branches view", function () {
     const choices = (widget: WebwriterPages) => items<HTMLButtonElement>(widget, ".branch-choice");
     const sceneEvent = (element: Element, name: string, detail: unknown) => element.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true, cancelable: true }));
 
-    it("inserts the basic scenario and lets readers follow choices without exposing the graph", async function () {
-        const widget = await mount(snippet);
+    it("starts with one empty page and keeps the prompt outside authored content", async function () {
+        const widget = await mount(blankScenario());
+        const hint = () => widget.shadowRoot!.querySelector(".branch-placeholder");
+        await until(hint, "the blank start page shows its prompt");
+        assert.equal(widget.localName, "webwriter-branching-scenario");
+        assert.equal(widget.activePage.localName, "webwriter-branching-page");
+        assert.isFalse(widget.hasAttribute("type"));
+        assert.isFalse(widget.activePage.hasAttribute("thumbnail"));
+        assert.isEmpty(widget.options);
+        assert.lengthOf(widget.children, 1);
+        assert.equal(pageKey(widget.activePage), widget.startPage);
+        assert.isEmpty(readBranches(widget.activePage));
+        assert.isEmpty(widget.textContent!.trim());
+        assert.isNull(hint()!.querySelector("h2"));
+        const box = hint()!.getBoundingClientRect();
+        const text = hint()!.querySelector("p")!.getBoundingClientRect();
+        assert.closeTo(text.x + text.width / 2, box.x + box.width / 2, 1);
+        assert.closeTo(text.y + text.height / 2, box.y + box.height / 2, 1);
+        assert.include(hint()!.textContent!, "Each choice opens a different page.");
+        assert.equal(getComputedStyle(hint()!).pointerEvents, "none");
+        const line = widget.activePage.querySelector("p")!;
+        line.textContent = "My story";
+        await until(() => !hint(), "typing hides the prompt");
+        line.replaceChildren(document.createElement("br"));
+        await until(hint, "an empty line restores the prompt");
+        line.replaceChildren(document.createElement("img"));
+        await until(() => !hint(), "media also hides the prompt");
+        const reader = await mount(starter);
+        assert.isNull(reader.shadowRoot!.querySelector(".branch-placeholder"));
+        assert.isEmpty(choices(reader));
+        assert.isNull(reader.shadowRoot!.querySelector(".choice-placeholder"));
+    });
+
+    it("reveals author controls for page selection, widget selection and keyboard focus", async function () {
+        const widget = await mount(blankScenario());
+        const plus = control(widget, ".add-choice");
+        const opacity = () => getComputedStyle(plus).opacity;
+        const selection = document.getSelection()!;
+        selection.removeAllRanges();
+        widget.style.pointerEvents = "none";
+        await frame(2);
+        assert.equal(opacity(), "0");
+        selection.setPosition(widget.activePage.firstElementChild!, 0);
+        await until(() => opacity() === "1", "caret inside a page");
+        selection.removeAllRanges();
+        await until(() => opacity() === "0", "no page selection");
+        widget.selectionStates.add("ww-element-selected");
+        assert.equal(opacity(), "1");
+        widget.selectionStates.delete("ww-element-selected");
+        assert.equal(opacity(), "0");
+        plus.focus();
+        assert.equal(opacity(), "1");
+        plus.blur();
+        assert.equal(opacity(), "0");
+    });
+
+    it("prompts beside the plus only while the whole scenario has no choices", async function () {
+        const widget = await mount(`<webwriter-pages type="branches" contenteditable="true">${pages(2)}</webwriter-pages>`);
+        const hint = () => widget.shadowRoot!.querySelector(".add-choice + .choice-placeholder");
+        const other = widget.children[1];
+        assert.equal((await until(hint)).textContent, "Add choices");
+        other.setAttribute("branches", JSON.stringify([{ target: pageKey(widget.activePage), label: "Back" }]));
+        await until(() => !hint(), "a choice on an inactive page hides the hint");
+        other.removeAttribute("branches");
+        await until(hint, "removing the final choice restores the hint");
+    });
+
+    it("lets readers follow choices without exposing the graph", async function () {
+        const widget = await mount(sampleScenario);
         assert.equal(widget.type, "branches");
         assert.equal(widget.children.length, 3);
         assert.isNull(widget.shadowRoot!.querySelector("pages-branches"));
@@ -88,7 +158,7 @@ describe("Pages Branches view", function () {
         assert.equal(control(author, ".page-stage > slot").getAnimations().length, motion ? 1 : 0);
         assert.equal(document.getSelection()!.anchorNode, author.activePage.querySelector("h2")!.firstChild, "caret is placed during the fade");
 
-        const reader = await mount(snippet);
+        const reader = await mount(sampleScenario);
         choices(reader)[0].click();
         await reader.updateComplete;
         const slot = control(reader, ".page-stage > slot");
@@ -101,7 +171,7 @@ describe("Pages Branches view", function () {
     });
 
     it("starts readers at the saved start page without changing authored routing", async function () {
-        const widget = await mount(snippet.replace('start-page="start"', 'start-page="second-path"'));
+        const widget = await mount(sampleScenario.replace('start-page="start"', 'start-page="second-path"'));
         await until(() => widget.activePageIndex === 2, "saved start page selected");
         const routing = [...widget.children].map((page) => [page.getAttribute("page-key"), page.getAttribute("branches")]);
         choices(widget)[0].click();
@@ -290,6 +360,29 @@ describe("Pages Branches view", function () {
         assert.deepEqual(readBranches(widget.children[0]).map((branch) => branch.target), ["first-path", "second-path"]);
     });
 
+    it("zooms the graph with the plain wheel and pans with a middle drag without changing pages", async function () {
+        const widget = await mount(blankScenario());
+        const graph = await editor(widget), scene = control<HTMLElement>(graph, "ww-scene");
+        const node = control(graph, "ww-node");
+        const authored = widget.innerHTML;
+        const before = node.getBoundingClientRect();
+        const { left, top, width, height } = scene.getBoundingClientRect();
+        const point = { bubbles: true, composed: true, cancelable: true, clientX: left + width / 2, clientY: top + height / 2 };
+        const wheel = new WheelEvent("wheel", { ...point, deltaY: 150 });
+        scene.dispatchEvent(wheel);
+        assert.isTrue(wheel.defaultPrevented);
+        await until(() => node.getBoundingClientRect().width < before.width, "plain wheel zooms out");
+        const zoomed = node.getBoundingClientRect();
+        const down = { ...point, pointerId: 7, pointerType: "mouse", button: 1, buttons: 4 };
+        const moved = { ...down, clientX: down.clientX + 30, clientY: down.clientY + 15 };
+        scene.dispatchEvent(new PointerEvent("pointerdown", down));
+        scene.dispatchEvent(new PointerEvent("pointermove", { ...moved, button: -1 }));
+        scene.dispatchEvent(new PointerEvent("pointerup", { ...moved, buttons: 0 }));
+        await until(() => node.getBoundingClientRect().left > zoomed.left + 20, "middle drag pans");
+        assert.closeTo(node.getBoundingClientRect().top, zoomed.top + 15, 2);
+        assert.equal(widget.innerHTML, authored);
+    });
+
     it("refreshes node captures when zoom crosses a resolution breakpoint", async function () {
         this.timeout(20000);
         const widget = await mount(authorSnippet()), graph = await editor(widget), scene = control<any>(graph, "ww-scene");
@@ -388,7 +481,7 @@ describe("Pages Branches view", function () {
     });
 
     it("creates pages with stable keys and keeps the final page required", async function () {
-        const widget = await mount(`<webwriter-pages type="branches" contenteditable="true">${pages(1)}</webwriter-pages>`);
+        const widget = await mount(blankScenario());
         const graph = await editor(widget);
         const initialKey = pageKey(widget.children[0]);
         assert.isNotEmpty(initialKey);
@@ -400,6 +493,7 @@ describe("Pages Branches view", function () {
         assert.isNotNull(widget.children[1].querySelector("p"));
         widget.duplicateActivePage();
         await until(() => widget.children.length === 3 && pageKey(widget.children[2]));
+        assert.isTrue([...widget.children].every(page => page.localName === "webwriter-branching-page"));
         assert.equal(new Set([...widget.children].map(pageKey)).size, 3, "duplicate gets its own routing identity");
     });
 
@@ -446,7 +540,7 @@ describe("Pages Branches view", function () {
     });
 
     it("defaults to a new empty destination and saves its choice in one transaction", async function () {
-        const widget = await mount(`<webwriter-pages type="branches" contenteditable="true">${pages(1)}</webwriter-pages>`);
+        const widget = await mount(blankScenario());
         await editor(widget);
         control(widget, ".add-choice").click();
         const popup = control<HTMLDialogElement>(widget, ".choice-popover:popover-open");
@@ -461,6 +555,7 @@ describe("Pages Branches view", function () {
         await until(() => widget.children.length === 2 && readBranches(widget.children[0]).length === 1);
         await frame(3);
         const target = widget.children[1];
+        assert.equal(target.localName, "webwriter-branching-page");
         assert.equal(target.innerHTML, "<p></p>");
         assert.equal(readBranches(widget.children[0])[0].target, pageKey(target));
         assert.equal(readBranches(widget.children[0])[0].label, "", "blank label stays inherited");
@@ -863,7 +958,7 @@ describe("Pages Branches view", function () {
             customElements.define("test-quiz-signal", TestQuizSignal);
         }
 
-        const widget = await mount(snippet);
+        const widget = await mount(sampleScenario);
         const startPage = widget.children[0];
         const quiz = document.createElement("test-quiz-signal") as HTMLElement & { setResult(score: number, complete: boolean): void };
         quiz.id = "quiz-1";
@@ -1101,7 +1196,7 @@ describe("Pages Branches view", function () {
             customElements.define("test-plain-signal", TestPlainSignal);
         }
 
-        const widget = await mount(snippet);
+        const widget = await mount(sampleScenario);
         const startPage = widget.children[0];
         const plainQuiz = document.createElement("test-plain-signal") as HTMLElement & { setAsyncResult(score: number, complete: boolean): void };
         plainQuiz.id = "plain-quiz";

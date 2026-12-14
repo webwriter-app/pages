@@ -7,9 +7,9 @@ import "@shoelace-style/shoelace/dist/themes/light.css";
 import "../components/page-media.css";
 
 /**
- * One page of a `webwriter-pages` widget, used only as its direct child. It holds ordinary flow content
- * (headings, paragraphs, lists, tables, media, other widgets) and scrolls when the content is taller than
- * the page. A page whose only child is an image, picture, video, audio, SVG, canvas, iframe, embed or object
+ * One page of a `webwriter-pages` or `webwriter-slides` widget, used only as its direct child. It holds ordinary flow content
+ * (headings, paragraphs, lists, tables, media, other widgets). Slides clip overflow. Other views scroll.
+ * Outside full-page slides, a page containing only an image, picture, video, audio, SVG, canvas, iframe, embed or object
  * has no padding and shows that media at full page size, scaled to fit without stretching or cropping.
  *
  * @slot - The page content: flow content such as headings, paragraphs, lists, media and widgets.
@@ -69,7 +69,7 @@ export class WebwriterPage extends LitElementWw {
      * Editor-generated preview of the page as an image data URI, shown in the Slides thumbnail strip and recaptured
      * each time the page is shown. Omit it when authoring; until it is captured the thumbnail stays blank.
      */
-    @property({ type: String, attribute: true, reflect: true })
+    @property({ type: String, attribute: true, reflect: true, useDefault: true })
     accessor thumbnail = "";
 
     static styles = css`
@@ -83,7 +83,7 @@ export class WebwriterPage extends LitElementWw {
             overflow-y: auto;
             overflow-x: hidden;
             scrollbar-width: thin;
-            border: var(--sl-panel-border-width) solid var(--sl-panel-border-color) !important;
+            border: var(--sl-panel-border-width) solid var(--sl-panel-border-color);
             border-radius: var(--sl-border-radius-medium);
         }
 

@@ -52,7 +52,7 @@ export class PagesBranches extends LitElementWw {
     #fitEpoch = 0;
 
     #viewport: Viewport = new Viewport(this, {
-        wheel: "page",
+        wheel: "zoom",
         bounds: () => this.#graphBounds(),
         start: "fit",
         can: () => !this.#scene.marquee,
@@ -119,6 +119,9 @@ export class PagesBranches extends LitElementWw {
         .node-kind { display: block; margin-block-start: 5px; font-size: 12px; color: var(--sl-color-neutral-500); }
         .port { position: absolute; inset-block-start: calc(50% - 12px); inline-size: 24px; block-size: 24px; border: 6px solid transparent; border-radius: 50%; background: var(--ww-theme-accent-1, #0284c7); background-clip: padding-box; }
         /* Mask the node border, but leave the outward half clear for the connector. */
+        .graph :is(.add-node, .node-start, .remove-node, .port, .node-open, .view-controls) {
+            filter: var(--_branch-edit-filter, none);
+        }
         .port::before { content: ""; position: absolute; inset: -6px; border: 6px solid var(--sl-panel-background-color); border-radius: 50%; clip-path: inset(0 0 0 50%); pointer-events: none; }
         .output::before { clip-path: inset(0 50% 0 0); }
         .input { inset-inline-start: -12px; }
@@ -445,7 +448,7 @@ export class PagesBranches extends LitElementWw {
         if (!view?.editing) return nothing;
         const page = view.pages[view.activePageIndex];
         return html`
-            <div class="graph" @pointerdown=${this.#cancelFit}>
+            <div class="graph" @pointerdown=${this.#cancelFit} @wheel=${this.#cancelFit}>
             <button type="button" class="add-node icon-button" title=${view.msg("Add page")} aria-label=${view.msg("Add page")} @click=${this.#addNode}>
                 <sl-icon src=${plusIcon} aria-hidden="true"></sl-icon>
             </button>
