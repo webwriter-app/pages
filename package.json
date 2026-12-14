@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/pages",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "description": "Present content as slides, tabs, carousels, or branching pages.",
   "repository": "https://github.com/webwriter-app/pages",
   "keywords": [
@@ -166,6 +166,26 @@
       "source": "./src/widgets/webwriter-pages.ts",
       "default": "./dist/widgets/webwriter-pages.*"
     },
+    "./widgets/webwriter-board.*": {
+      "source": "./src/widgets/webwriter-board.ts",
+      "default": "./dist/widgets/webwriter-board.*"
+    },
+    "./widgets/webwriter-canvas.*": {
+      "source": "./src/widgets/webwriter-canvas.ts",
+      "default": "./dist/widgets/webwriter-canvas.*"
+    },
+    "./widgets/webwriter-branching-scenario.*": {
+      "source": "./src/widgets/webwriter-branching-scenario.ts",
+      "default": "./dist/widgets/webwriter-branching-scenario.*"
+    },
+    "./widgets/webwriter-branching-page.*": {
+      "source": "./src/widgets/webwriter-branching-page.ts",
+      "default": "./dist/widgets/webwriter-branching-page.*"
+    },
+    "./widgets/webwriter-slides.*": {
+      "source": "./src/widgets/webwriter-slides.ts",
+      "default": "./dist/widgets/webwriter-slides.*"
+    },
     "./widgets/webwriter-page.*": {
       "source": "./src/widgets/webwriter-page.ts",
       "default": "./dist/widgets/webwriter-page.*"
@@ -187,6 +207,12 @@
       "default": "./dist/tests/branches.*"
     },
     "./snippets/slides.html": "./snippets/slides.html",
+    "./snippets/board.html": "./snippets/board.html",
+    "./layouts/pages.svg": "./src/assets/pages-layout.svg",
+    "./layouts/branching-scenario.svg": "./src/assets/branching-scenario-layout.svg",
+    "./layouts/board.svg": "./src/assets/board-layout.svg",
+    "./layouts/canvas.svg": "./src/assets/canvas-layout.svg",
+    "./layouts/slides.svg": "./src/assets/slides-layout.svg",
     "./snippets/carousel.html": "./snippets/carousel.html",
     "./snippets/branching-scenario.html": "./snippets/branching-scenario.html",
     "./snippets/what-is-webwriter.html": "./snippets/what-is-webwriter.html",
@@ -218,13 +244,63 @@
     "./preview/ta": "./assets/preview-ta.mp4",
     "./preview/th": "./assets/preview-th.mp4",
     "./widgets/webwriter-pages-slides.icon.svg": "./src/assets/slides.svg",
-    "./widgets/webwriter-pages-carousel.icon.svg": "./src/assets/carousel.svg",
     "./widgets/webwriter-pages-branching-scenario.icon.svg": "./src/assets/branching-scenario.svg",
+    "./widgets/webwriter-board.icon.svg": "./src/assets/board.svg",
+    "./widgets/webwriter-canvas.icon.svg": "./src/assets/canvas.svg",
+    "./widgets/webwriter-slides.icon.svg": "./src/assets/slides.svg",
+    "./widgets/webwriter-pages-carousel.icon.svg": "./src/assets/carousel.svg",
+    "./widgets/webwriter-branching-page.icon.svg": "./src/assets/branching-page.svg",
+    "./widgets/webwriter-branching-scenario.icon.svg": "./src/assets/branching-scenario.svg",
     "./editing-config.json": "./editing-config.json",
     "./custom-elements.json": "./custom-elements.json"
   },
   "editingConfig": {
+    "./widgets/webwriter-board": {
+      "resize": "inline",
+      "content": "section*",
+      "structuralEditing": true,
+      "uninsertable": true
+    },
+    "./snippets/board": {
+      "layout": {
+        "host": "webwriter-board",
+        "legacy": "board",
+        "order": 3,
+        "preview": "./layouts/board.svg"
+      }
+    },
+    "./widgets/webwriter-canvas": {
+      "resize": "both",
+      "content": "flow*",
+      "layout": {
+        "viewport": "infinite",
+        "viewportRuntime": "widget",
+        "legacy": "canvas",
+        "order": 1,
+        "preview": "./layouts/canvas.svg"
+      }
+    },
+    "./snippets/slides": {
+      "layout": {
+        "host": "webwriter-slides",
+        "legacy": "slides",
+        "legacyPage": "webwriter-page",
+        "order": 2,
+        "preview": "./layouts/slides.svg"
+      }
+    },
+    "./snippets/branching-scenario": {
+      "layout": {
+        "host": "webwriter-branching-scenario",
+        "order": 5,
+        "preview": "./layouts/branching-scenario.svg"
+      }
+    },
     "./widgets/webwriter-pages": {
+      "layout": {
+        "order": 4,
+        "preview": "./layouts/pages.svg"
+      },
       "resize": "inline",
       "propagateEvents": [
         "keydown"
@@ -233,7 +309,33 @@
       "definingForContent": true,
       "content": "webwriter-page+"
     },
+    "./widgets/webwriter-branching-scenario": {
+      "content": "webwriter-branching-page+",
+      "resize": "inline",
+      "propagateEvents": [
+        "keydown"
+      ],
+      "definingAsContext": true,
+      "definingForContent": true,
+      "uninsertable": true
+    },
+    "./widgets/webwriter-branching-page": {
+      "hoverOutline": false,
+      "resize": "none",
+      "definingAsContext": true,
+      "definingForContent": true,
+      "content": "p | flow*",
+      "uninsertable": true
+    },
+    "./widgets/webwriter-slides": {
+      "resize": "inline",
+      "content": "webwriter-page+",
+      "propagateEvents": ["keydown"],
+      "uninsertable": true
+    },
     "./widgets/webwriter-page": {
+      "hoverOutline": false,
+      "derivedAttributes": ["thumbnail"],
       "resize": "none",
       "definingAsContext": true,
       "definingForContent": true,

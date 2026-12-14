@@ -1,19 +1,37 @@
 <!-- webwriter:metadata:start -->
-# Pages (`@webwriter/pages@3.2.0`)
-[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/pages`
+# Pages (`@webwriter/pages@3.3.0`)
+[License: MIT](LICENSE) · Version 3.3.0 · `npm install @webwriter/pages`
 
 Present content as slides, tabs, carousels, or branching pages.
 <!-- webwriter:metadata:end -->
 
 <!-- webwriter:manual:start -->
-`<webwriter-pages>` splits content into pages that readers see one at a time. Choose the view by what readers should do:
+Slides and Pages both show one `<webwriter-page>` child at a time. Use `<webwriter-slides>` for presentations. Use `<webwriter-pages>` for these views:
 
 - **Tabs** (no `type`): a few named sections read in any order, such as "Task", "Hints", "Solution". Give every page a short `label`; it is the tab text.
-- **Slides** (`type="pages"`): an ordered presentation. Readers move by clicking its thumbnails or with the arrow keys; it has no previous/next buttons. Labels are optional; Tabs and the conversion to `details` use them.
 - **Carousel** (`type="carousel"`): a compact sequence, such as an image series with one image or video per page.
-- **Branches** (`type="branches"`): a branching scenario or choose-your-path story.
+
+### Tabbed pages and branching scenarios
+
+Choose **Pages** to start with a blank tab. Choose **Branching Scenario** to start with one blank page. Type over the hint and add choices to connect more pages. Readers never see the hint. New scenarios use `<webwriter-branching-scenario>` with one `<webwriter-branching-page>` child per destination. Existing `<webwriter-pages type="branches">` documents keep their original elements and choices.
+
+### Full-page board
+
+Insert **Board** as a block or choose it in the layout switcher. Start with one empty column. Type a heading and press Enter to add a card. Drag cards between columns or group related columns. The board keeps its columns, headings and cards as HTML inside `<webwriter-board class="ww-board">`.
+
+### Full-page canvas
+
+Insert **Canvas** as a scrollable block and drag its bottom edge to adjust its height. Choose it in the layout switcher for an infinite canvas. Double-click empty space to write, or drag an item from the ribbon. On the infinite canvas, hold Space and drag to pan. Use the minimap to set the starting view for readers. The positioned items are direct children of `<webwriter-canvas>`.
+
+### Full-page slides
+
+Insert **Slides** as a block or choose it in the layout switcher. Both use free positioning on every slide. Double-click empty space on the active slide to add text. Readers can click a thumbnail or use the arrow keys to switch slides.
+
+The slide sits at the top of the grey workspace and keeps its aspect ratio as the window changes size. Previews sit below it by default. They move to the left when that leaves more room for the slide. Only the preview list scrolls. Drag from the slide background or grey margin to select several items. Use **Group** to move, resize or rotate them together. Click a selected group member again to edit it individually. Existing `<webwriter-pages type="pages">` presentations still work without conversion.
 
 ### Branching scenarios
+
+In the graph, drag with the middle mouse button to pan and use the mouse wheel to zoom around the pointer.
 
 Readers have no previous/next controls and cannot go back on their own, so offer a choice such as "Start again" on an ending where it helps. `node-x` and `node-y` may be left out.
 
@@ -49,10 +67,10 @@ With a bundler, run `npm install @webwriter/pages` and import `@webwriter/pages/
 
 ## `WebwriterPages` (`<webwriter-pages>`)
 
-Shows its `webwriter-page` children one page at a time: as tabs (default), as slides with a thumbnail strip,
+Shows its `webwriter-page` children one page at a time as tabs (default),
 as a compact carousel, or as a branching scenario in which readers move only by the choices of each page.
 Write only `webwriter-page` children, at least one, in reading order, and pick the view with `type`.
-For branching, set `type="branches"` and `start-page`, and give every page a unique `page-key` and its
+For legacy scenarios, set `type="branches"` and `start-page`, and give every page a unique `page-key` and its
 choices in `branches`; a page without choices is an ending.
 
 Outside Branches, readers also move with the arrow keys and, in fullscreen, by swiping. On paper all pages
@@ -61,7 +79,7 @@ otherwise one page); a page converts to a `details` element with its label as th
 
 | Name (Attribute Name) | Type | Description | Default |
 | :-- | :-- | :-- | :-- |
-| `type` | `"tabs" \| "pages" \| "carousel" \| "branches"` | `"tabs"`: a tab strip with the page labels; `"pages"`: slides with a thumbnail strip that readers click to move, without previous/next buttons; `"carousel"`: compact previous/next controls over the page; `"branches"`: readers move only by each page's choices. Any other value means `"tabs"`. Older documents may add the deprecated `hide-pagination` to `type="pages"`, which shows Carousel; write `type="carousel"` instead. | `"tabs"` |
+| `type` | `"tabs" \| "pages" \| "carousel" \| "branches"` | `"tabs"`: a tab strip with the page labels; `"pages"`: legacy slides (use `webwriter-slides` for new decks); `"carousel"`: compact previous/next controls over the page; `"branches"`: readers move only by each page's choices. Any other value means `"tabs"`. Older documents may add the deprecated `hide-pagination` to `type="pages"`, which shows Carousel; write `type="carousel"` instead. | `"tabs"` |
 | `startPage` (`start-page`) | `string` | Branches only: the `page-key` of the page readers see first, e.g. `start-page="intro"`. Absent, empty or unknown keys start at the first child page. Removing the start page in the editor removes this attribute. | `""` |
 | `completionIndicators` (`completion-indicators`) | `boolean` | Checkmarks each tab or thumbnail whose page the reader saw to its end and then left; a checkmark in the controls turns green once all pages count (Carousel shows only that one). The last page counts only after moving back. Progress is not saved and resets on reload. Off in edit mode and with `type="branches"`. | `false` |
 | `orientation` | `"landscape" \| "portrait"` | Page shape in every view, fullscreen and the preview cards: `"landscape"` (default) 16:9, `"portrait"` 9:16. Any other value means landscape. `page-aspect-ratio` overrides the page ratio. | `"landscape"` |
@@ -75,6 +93,8 @@ otherwise one page); a page converts to a `details` element with its label as th
 - `type`: The current view (`"tabs"`, `"pages"`, `"carousel"` or `"branches"`), read from the `type` attribute. Setting it writes `type` and removes the deprecated `hide-pagination`; `null` removes `type` (Tabs).
 - `activePageIndex`: Index of the currently active page.
 - `actions`: The drawer declarations with the availability of the page actions, which follows the pages.
+- `layoutState`: Identify the current layout from authored settings, including legacy slide decks.
+- `editingSurface`: The editor can position content on the active slide in full-page mode.
 - `activePage`: The active page element based on the activePageIndex.
 - `hasNextPage`: False if Pages is on the last page.
 - `hasPreviousPage`: False if Pages is on the first page.
@@ -103,7 +123,7 @@ otherwise one page); a page converts to a `details` element with its label as th
 - `loadSections(fragment)`: Replaces the pages with the pages a `section` stands for; declines anything else.
 - `toDetails()`: One `details` per page with its label as summary; `null` without pages.
 - `duplicateActivePage()`: Duplicate the active page; see `duplicatePage`.
-- `addPage(index)`: Add a page with an empty paragraph after the page at `index` (at the end without it) and show it.
+- `addPage(index)`: Add a page after the page at `index` or at the end and show it. Full-page slides start blank. Other pages start with an empty paragraph.
 - `duplicatePage(index)`: Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`.
 - `removeActivePage()`: Remove the currently active page element.
 - `removePage(pageIndex)`: Remove the page at `pageIndex` unless it is the only one, together with the choices that lead to it and `start-page` if it named it, and return editor selection to the start of the page shown next.
@@ -111,11 +131,77 @@ otherwise one page); a page converts to a `details` element with its label as th
 
 **Editing config:** `label: Pages` · `resize: inline` · `propagateEvents: keydown` · `definingAsContext: true` · `definingForContent: true` · `content: webwriter-page+`
 
+## `WebwriterBoard` (`<webwriter-board>`)
+
+Import `@webwriter/pages/widgets/webwriter-board.js`. The widget supplies column and card operations through `structuralEditing`. The editor displays its controls and groups edits for undo. Each column is a `section.ww-board-column` containing an `h2` and its `article.ww-board-card` elements.
+
+## `WebwriterCanvas` (`<webwriter-canvas>`)
+
+Import `@webwriter/pages/widgets/webwriter-canvas.js`. Place text, media or widgets in the default slot. The widget exposes itself as its editing surface in a block and uses an infinite viewport when it fills the page. The same widget controller handles pan, zoom, the minimap and starting views in the editor and in exported HTML. Its `surfaceOptions` describe the permanent grid and allow vertical resizing of a block.
+
+## `WebwriterBranchingScenario` (`<webwriter-branching-scenario>`)
+
+Import `@webwriter/pages/widgets/webwriter-branching-scenario.js`. Set `start-page` to the key of the initial page. Add one direct `<webwriter-branching-page>` child for each destination. The scenario opens in the graph editor when you expand the graph in edit mode.
+
+## `WebwriterBranchingPage` (`<webwriter-branching-page>`)
+
+Use a unique `page-key` in the scenario. Put ordinary flow content inside the page. Its `branches` attribute contains the choices and their destination keys. A page without choices ends the path.
+
+## `WebwriterSlides` (`<webwriter-slides>`)
+
+A presentation with one direct webwriter-page child per slide.
+
+| Name (Attribute Name) | Type | Description | Default |
+| :-- | :-- | :-- | :-- |
+| `completionIndicators` (`completion-indicators`) | `boolean` | Checkmarks each tab or thumbnail whose page the reader saw to its end and then left; a checkmark in the controls turns green once all pages count (Carousel shows only that one). The last page counts only after moving back. Progress is not saved and resets on reload. Off in edit mode and with `type="branches"`. | `false` |
+| `orientation` | `"landscape" \| "portrait"` | Page shape in every view, fullscreen and the preview cards: `"landscape"` (default) 16:9, `"portrait"` 9:16. Any other value means landscape. `page-aspect-ratio` overrides the page ratio. | `"landscape"` |
+| `pageAspectRatio` (`page-aspect-ratio`) | `number \| undefined` | Optional custom page width/height ratio as a decimal number, e.g. `1.333` for 4:3 or `1` for square; clamped to 0.5–3. Overrides the ratio of `orientation`; absent or non-numeric values use `orientation`. | `undefined` |
+
+**Signals:**
+- `page` (number): Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the number of steps taken). It changes when readers or authors move to another page.
+- `count` (number): Number of pages.
+
+**Properties:**
+- `layoutState`: Ignore the generated thumbnail when checking whether a new deck is empty.
+- `activePageIndex`: Index of the currently active page.
+- `editingSurface`: The editor can position content on the active slide in full-page mode.
+- `activePage`: The active page element based on the activePageIndex.
+- `hasNextPage`: False if Pages is on the last page.
+- `hasPreviousPage`: False if Pages is on the first page.
+
+**Slots:**
+- default: Slides in reading order.
+
+**Events:**
+- `optionschange`: Tells the editor that the view or the availability of the page actions changed.
+
+**CSS parts:**
+- `actions`: The pane of thumbnails and controls below or beside the page.
+- `thumbnail`: One page thumbnail in the strip.
+
+**CSS properties:**
+- `--ww-text-color`: Text color of the controls, tabs and Branches pane; inherited when unset.
+- `--ww-font-family`: Font of the controls, tabs and Branches pane; inherited when unset.
+- `--ww-theme-accent-1`: Accent color of the selected thumbnail or tab, focus rings and Branches controls.
+
+**Methods:**
+- `resetPageAspectRatio()`: Restore the exact orientation default by removing the authored override.
+- `loadSections(fragment)`: Replaces the pages with the pages a `section` stands for; declines anything else.
+- `toDetails()`: One `details` per page with its label as summary; `null` without pages.
+- `duplicateActivePage()`: Duplicate the active page; see `duplicatePage`.
+- `addPage(index)`: Add a page after the page at `index` or at the end and show it. Full-page slides start blank. Other pages start with an empty paragraph.
+- `duplicatePage(index)`: Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`.
+- `removeActivePage()`: Remove the currently active page element.
+- `removePage(pageIndex)`: Remove the page at `pageIndex` unless it is the only one, together with the choices that lead to it and `start-page` if it named it, and return editor selection to the start of the page shown next.
+- `nextPage(backwards, step)`: Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page.
+
+**Editing config:** `label: Slides` · `content: webwriter-page+` · `propagateEvents: keydown` · `uninsertable: true`
+
 ## `WebwriterPage` (`<webwriter-page>`)
 
-One page of a `webwriter-pages` widget, used only as its direct child. It holds ordinary flow content
-(headings, paragraphs, lists, tables, media, other widgets) and scrolls when the content is taller than
-the page. A page whose only child is an image, picture, video, audio, SVG, canvas, iframe, embed or object
+One page of a `webwriter-pages` or `webwriter-slides` widget, used only as its direct child. It holds ordinary flow content
+(headings, paragraphs, lists, tables, media, other widgets). Slides clip overflow. Other views scroll.
+Outside full-page slides, a page containing only an image, picture, video, audio, SVG, canvas, iframe, embed or object
 has no padding and shows that media at full page size, scaled to fit without stretching or cropping.
 
 | Name (Attribute Name) | Type | Description | Default |
@@ -137,12 +223,12 @@ has no padding and shows that media at full page size, scaled to fit without str
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
 <details>
-<summary>Slides: <code>&lt;webwriter-pages type="pages"&gt;</code></summary>
+<summary>Slides: <code>&lt;webwriter-slides&gt;</code></summary>
 
 ```html
-<webwriter-pages type="pages">
+<webwriter-slides>
     <webwriter-page></webwriter-page>
-</webwriter-pages>
+</webwriter-slides>
 ```
 
 </details>
@@ -159,23 +245,12 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 <details>
-<summary>Branching Scenario: <code>&lt;webwriter-pages type="branches"&gt;</code></summary>
+<summary>Branching Scenario: <code>&lt;webwriter-branching-scenario&gt;</code></summary>
 
 ```html
-<webwriter-pages type="branches" start-page="start">
-    <webwriter-page page-key="start" label="Start" node-x="40" node-y="120" branches="[{&quot;target&quot;:&quot;first-path&quot;,&quot;label&quot;:&quot;Explore the first path&quot;},{&quot;target&quot;:&quot;second-path&quot;,&quot;label&quot;:&quot;Explore the second path&quot;}]">
-        <h2>Choose a path</h2>
-        <p>Each choice opens a different page. Edit these pages and connect their nodes to create your own scenario.</p>
-    </webwriter-page>
-    <webwriter-page page-key="first-path" label="First path" node-x="340" node-y="40" branches="[{&quot;target&quot;:&quot;start&quot;,&quot;label&quot;:&quot;Start again&quot;}]">
-        <h2>The first path</h2>
-        <p>Add the content for this path here.</p>
-    </webwriter-page>
-    <webwriter-page page-key="second-path" label="Second path" node-x="340" node-y="220" branches="[{&quot;target&quot;:&quot;start&quot;,&quot;label&quot;:&quot;Start again&quot;}]">
-        <h2>The second path</h2>
-        <p>Add the content for this path here.</p>
-    </webwriter-page>
-</webwriter-pages>
+<webwriter-branching-scenario start-page="start">
+    <webwriter-branching-page page-key="start"><p></p></webwriter-branching-page>
+</webwriter-branching-scenario>
 ```
 
 </details>

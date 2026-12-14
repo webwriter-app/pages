@@ -52,8 +52,8 @@ export async function mount(html: string) {
   wrap.innerHTML = html;
   document.body.append(wrap);
   mounted.push(wrap);
-  const widget = wrap.querySelector("webwriter-pages") as WebwriterPages;
-  await customElements.whenDefined("webwriter-pages");
+  const widget = wrap.querySelector("webwriter-pages, webwriter-slides, webwriter-branching-scenario") as WebwriterPages;
+  await customElements.whenDefined(widget.localName);
   await widget.updateComplete;
   await until(() => widget.shadowRoot!.querySelector(".page-thumb, .page-tab, .branch-controls, .slide-controls-overlay"), "no page controls");
   return widget;

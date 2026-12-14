@@ -1,5 +1,35 @@
 import { css } from "lit";
 
+const sidePreviews = css`
+    [part="actions"] {
+        contain: size;
+        min-block-size: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .page-thumbs {
+        flex-direction: column;
+        align-items: center;
+        min-block-size: 0;
+        padding-block-end: var(--_page-action-space);
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-gutter: stable both-edges;
+    }
+
+    .preview-actions {
+        flex: 0 0 auto;
+        flex-direction: column;
+        align-self: stretch;
+        margin: 0;
+    }
+
+    .preview-actions > .add-page {
+        align-self: center;
+    }
+`;
+
 /**
  * Styles for the pages overview.
  */
@@ -24,7 +54,6 @@ export const pages_styles = css`
 
     :host(:not(:fullscreen):not(.ww-fullscreen)) {
         width: 100%;
-        block-size: auto;
     }
 
     .pages-layout {
@@ -228,10 +257,38 @@ export const pages_styles = css`
         .branch-tools { --_branch-tool-size: 44px; }
     }
 
-    :host([type="branches"]) ::slotted(webwriter-page) {
+    .branches-view ::slotted(:is(webwriter-page, webwriter-branching-page)) {
         border-end-start-radius: 0;
         border-end-end-radius: 0;
     }
+
+    /* Keep the strip and the page stationary as author controls appear.
+       Focus reveals a control reached with the keyboard. */
+    :host(:not(:hover, :state(ww-element-selected), :state(ww-page-selection))) .pages-layout:not(:focus-within) :is(
+        [data-ww-can="edit"], .page-aspect-handle, .choice-goto, .add-choice, .choice-placeholder,
+        .graph-toggle, .branch-placeholder
+    ) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    :host(:not(:hover, :state(ww-element-selected), :state(ww-page-selection))) .pages-layout:not(:focus-within) pages-branches {
+        --_branch-edit-filter: opacity(0);
+    }
+
+    .branch-placeholder {
+        position: absolute;
+        inset: var(--sl-spacing-small);
+        pointer-events: none;
+        user-select: none;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        text-align: center;
+    }
+    .branch-placeholder, .choice-placeholder { color: var(--sl-color-neutral-500); }
+    .branch-placeholder p { max-inline-size: 46ch; margin: 0; text-wrap: balance; }
+    @media print { .branch-placeholder { display: none; } }
 
     :host(:fullscreen) .branch-controls,
     :host(.ww-fullscreen) .branch-controls {
@@ -318,7 +375,8 @@ export const pages_styles = css`
     }
 
     :host(:fullscreen) .page-viewport,
-    :host(.ww-fullscreen) .page-viewport {
+    :host(.ww-fullscreen) .page-viewport,
+    :host([role~="document"]) .pages-view .page-viewport {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         place-items: center;
@@ -328,7 +386,8 @@ export const pages_styles = css`
     }
 
     :host(:fullscreen) .page-stage,
-    :host(.ww-fullscreen) .page-stage {
+    :host(.ww-fullscreen) .page-stage,
+    :host([role~="document"]) .pages-view .page-stage {
         inline-size: min(100cqi, calc(100cqb * var(--_page-ratio)));
         background: var(--sl-panel-background-color);
         margin: 0;
@@ -405,6 +464,131 @@ export const pages_styles = css`
         border-end-end-radius: 0;
     }
 
+    @media screen {
+        :host(webwriter-slides[role~="document"]),
+        :host(webwriter-pages[role~="document"][type="pages"]:not([hide-pagination])) {
+            container-type: size;
+            block-size: 100dvh;
+            overflow: clip !important;
+            background: #f2f2f2;
+        }
+
+        :host([role~="document"]:not(:fullscreen):not(.ww-fullscreen)) .pages-view {
+            block-size: 100%;
+            align-content: start;
+            grid-template-rows: auto var(--_strip-height);
+            inline-size: min(100%, max(300px, var(--_slide-width) + 2 * var(--_slide-gutter)));
+            margin-inline: auto;
+
+            .page-viewport {
+                container-type: normal;
+                padding: var(--_slide-gutter);
+                place-items: start center;
+            }
+
+            .page-stage {
+                inline-size: min(100%, var(--_slide-width));
+                align-self: start;
+            }
+
+            &[data-side] {
+                ${sidePreviews}
+                inline-size: min(100%, var(--_rail-width) + var(--_slide-width) + 2 * var(--_slide-gutter));
+                grid-template-columns: var(--_rail-width) minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr);
+            }
+
+            &[data-side] aside {
+                grid-area: 1 / 1;
+            }
+
+            aside[part="actions"] {
+                --_thumb-width: inherit;
+                background: transparent;
+                border: 0;
+            }
+        }
+
+        /* Leave blank workspace to the host for box selection. The slide and
+           the widget's controls still receive their own pointer events. */
+        :host([role~="document"][contenteditable=""]) .pages-view {
+            pointer-events: none;
+
+            ::slotted(webwriter-page), .page-aspect-handle, [part="actions"] {
+                pointer-events: auto;
+            }
+        }
+
+        :host([role~="document"]) .pages-view .page-thumbs {
+            --_scrollbar-track: transparent;
+            overflow: auto;
+        }
+
+        :host([role~="document"]) .pages-view .page-thumb {
+            max-inline-size: none;
+            background: var(--sl-panel-background-color, white);
+        }
+
+        :host([role~="document"]) .pages-view .page-thumb.active {
+            outline: 2px solid var(--_accent);
+        }
+
+        /* Measure zoom against the fitted stage, excluding the grey margins
+           and preview strip. Authored coordinates stay 1280px wide. */
+        .pages-view .page-stage {
+            container-type: inline-size;
+        }
+
+        :host([role~="document"]) .pages-view .page-stage {
+            box-shadow: 0 1px 5px #0002;
+        }
+
+        .pages-view ::slotted(webwriter-page) {
+            overflow: clip;
+        }
+
+        :host(webwriter-slides) .pages-view ::slotted(webwriter-page),
+        :host([role~="document"]) .pages-view ::slotted(webwriter-page) {
+            position: relative;
+            zoom: tan(atan2(100cqi, 1280px));
+            zoom: calc(100cqi / 1280px);
+        }
+    }
+
+    @media screen {
+        :host(:is(webwriter-pages, webwriter-branching-scenario)[role~="document"]) {
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        /* The tabs and the branching page keep their shared edge with the next row. */
+        :host([role~="document"]) :is([part="tabs"], [part="branch-editor"], .branch-controls),
+        :host([role~="document"]) :is(.tabs-view, .branches-view) ::slotted(:is(webwriter-page, webwriter-branching-page)) {
+            border-inline: 0;
+            border-block-start: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        :host([role~="document"]) .branch-controls,
+        :host([role~="document"]) .tabs-view ::slotted(webwriter-page) {
+            border-block-end: 0;
+        }
+
+        :host([role~="document"]:not(:fullscreen):not(.ww-fullscreen)) :is(.tabs-view, .branches-view) {
+            display: flex;
+            flex-direction: column;
+            block-size: 100%;
+
+            .page-stage { margin-block-start: 0; }
+            .page-viewport { flex: 1 1 0; min-block-size: 0; }
+            .page-surface, .page-stage { block-size: 100%; aspect-ratio: auto; }
+            .page-aspect-handle { display: none; }
+            [part="tabs"], .branch-controls { flex: none; }
+        }
+    }
+
     .tabs-view .page-stage {
         margin-block-start: calc(var(--sl-panel-border-width) * -1);
     }
@@ -427,7 +611,7 @@ export const pages_styles = css`
     /* Keep inactive pages laid out for thumbnail capture. Paint a backdrop
        between them and the active page so only the active page shows during the reveal. */
     @media not print {
-        ::slotted(webwriter-page:not(:state(ww-page-active))) {
+        ::slotted(:is(webwriter-page, webwriter-branching-page):not(:state(ww-page-active))) {
             display: none !important;
         }
 
@@ -441,14 +625,14 @@ export const pages_styles = css`
             background: var(--sl-panel-background-color, Canvas);
         }
 
-        slot.graph-preview-pages::slotted(webwriter-page) {
+        slot.graph-preview-pages::slotted(:is(webwriter-page, webwriter-branching-page)) {
             display: block !important;
             position: absolute;
             inset: 0;
             z-index: 0;
         }
 
-        slot.graph-preview-pages::slotted(webwriter-page:state(ww-page-active)) { z-index: 2; }
+        slot.graph-preview-pages::slotted(:is(webwriter-page, webwriter-branching-page):state(ww-page-active)) { z-index: 2; }
     }
 
     slot:not([name]) {
@@ -459,7 +643,7 @@ export const pages_styles = css`
         height: 100%;
     }
 
-    ::slotted(webwriter-page) {
+    ::slotted(:is(webwriter-page, webwriter-branching-page)) {
         width: 100% !important;
         height: 100% !important;
     }
@@ -1026,49 +1210,25 @@ export const pages_styles = css`
 
     }
 
+    /* Preserve the original embedded Pages pane for existing documents. */
     @container pages (min-width: 1100px) {
-        :host(:not(:fullscreen):not(.ww-fullscreen)) .pages-view {
+        :host(webwriter-pages:not([role~="document"]):not(:fullscreen):not(.ww-fullscreen)) .pages-view {
+            ${sidePreviews}
             grid-template-columns: minmax(0, 1fr) auto;
-        }
 
-        :host(:not(:fullscreen):not(.ww-fullscreen)) [part="actions"] {
-            contain: size;
-            /* Leave room for the thumbnail, its overlapping action, and two scrollbar gutters. */
-            inline-size: calc(var(--_thumb-width) + 2 * (var(--_page-action-space) + var(--sl-spacing-medium)));
-            min-block-size: 0;
-            display: flex;
-            flex-direction: column;
-            border-block-start: var(--sl-panel-border-width) solid var(--sl-panel-border-color);
-            border-inline-start: 0;
-            border-radius: 0 var(--sl-border-radius-medium) var(--sl-border-radius-medium) 0;
-        }
+            [part="actions"] {
+                /* Leave room for the thumbnail, its overlapping action, and two scrollbar gutters. */
+                inline-size: calc(var(--_thumb-width) + 2 * (var(--_page-action-space) + var(--sl-spacing-medium)));
+                border-block-start: var(--sl-panel-border-width) solid var(--sl-panel-border-color);
+                border-inline-start: 0;
+                border-radius: 0 var(--sl-border-radius-medium) var(--sl-border-radius-medium) 0;
+            }
 
-        :host(:not(:fullscreen):not(.ww-fullscreen)) .page-thumbs {
-            flex-direction: column;
-            align-items: center;
-            min-block-size: 0;
-            padding-block-end: var(--_page-action-space);
-            overflow-y: auto;
-            overflow-x: hidden;
-            scrollbar-gutter: stable both-edges;
+            ::slotted(webwriter-page) {
+                border-start-end-radius: 0;
+                border-end-start-radius: var(--sl-border-radius-medium);
+            }
         }
-
-        :host(:not(:fullscreen):not(.ww-fullscreen)) .preview-actions {
-            flex: 0 0 auto;
-            flex-direction: column;
-            align-self: stretch;
-            margin: 0;
-        }
-
-        :host(:not(:fullscreen):not(.ww-fullscreen)) .preview-actions > .add-page {
-            align-self: center;
-        }
-
-        :host(:not(:fullscreen):not(.ww-fullscreen)) .pages-view ::slotted(webwriter-page) {
-            border-start-end-radius: 0;
-            border-end-start-radius: var(--sl-border-radius-medium);
-        }
-
     }
 
     @media (pointer: coarse) {
@@ -1168,7 +1328,7 @@ export const pages_styles = css`
             container-type: normal !important;
         }
 
-        ::slotted(webwriter-page) {
+        ::slotted(:is(webwriter-page, webwriter-branching-page)) {
             display: flow-root !important;
             height: auto !important;
             overflow: visible !important;

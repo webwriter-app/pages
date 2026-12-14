@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 76" preserveAspectRatio="xMidYMid meet">
+  <pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse">
+    <circle cx="3.5" cy="3.5" r=".65" fill="#ccd7e3"/>
+  </pattern>
+  <rect width="144" height="76" fill="url(#grid)"/>
+  <g fill="#e5eef7" stroke="#b8c8d9">
+    <rect x="14" y="9" width="50" height="32" rx="2"/>
+    <rect x="88" y="21" width="42" height="32" rx="2"/>
+    <rect x="32" y="51" width="46" height="19" rx="2"/>
+  </g>
+  <path d="M20 16h37m-37 6h25M94 28h30m-30 6h20M38 58h34m-34 6h22" stroke="#9db4ca" stroke-width="3" stroke-linecap="round"/>
+</svg>

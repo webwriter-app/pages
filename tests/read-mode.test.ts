@@ -4,6 +4,7 @@ import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
 import "../src/widgets/webwriter-page";
 import "../src/widgets/webwriter-pages";
+import "../src/widgets/webwriter-slides";
 import { drag, frame, items, mount, order, pages, unmountAll, until, visible } from "./helpers";
 
 mocha.setup(getMochaConfig());
@@ -15,6 +16,23 @@ describe("<webwriter-pages> in read mode", function () {
   afterEach(function () {
     unmountAll();
     document.designMode = "off";
+  });
+
+  it("reveals authored fragments on inactive slides when opening and navigating a deck", async function () {
+    const original = location.href;
+    try {
+      history.replaceState(null, "", "#old-slide");
+      const widget = await mount(`<webwriter-slides><webwriter-page id="first"><p id="slide-note">First</p></webwriter-page>
+        <webwriter-page id="old-slide"><p>Second</p></webwriter-page></webwriter-slides>`);
+      await frame(3);
+      assert.equal(widget.activePage?.id, "old-slide");
+      history.replaceState(null, "", "#slide-note");
+      dispatchEvent(new HashChangeEvent("hashchange"));
+      await frame(3);
+      assert.equal(widget.activePage?.id, "first");
+    } finally {
+      history.replaceState(null, "", original);
+    }
   });
 
   describe("reading completion", function () {
@@ -355,7 +373,7 @@ describe("<webwriter-pages> in read mode", function () {
   it("keeps pages at 16:9 across widths even when their content overflows", async function () {
     const widget = await mount(`<webwriter-pages type="pages">${pages(2)}</webwriter-pages>`);
     widget.querySelector("webwriter-page")!.innerHTML = "<p>Long page content</p>".repeat(50);
-    assert.equal(getComputedStyle(widget.querySelector("webwriter-page")!).scrollbarWidth, "thin", "page content uses a thin scrollbar");
+    assert.equal(getComputedStyle(widget.activePage).overflow, "clip", "slides never scroll");
     const box = widget.parentElement!;
     for (const width of [300, 720, 1099, 1100, 2400]) {
       box.style.width = `${width}px`;
