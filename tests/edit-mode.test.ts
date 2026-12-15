@@ -353,6 +353,7 @@ describe("<webwriter-pages> in edit mode", function () {
     const thumb = items(widget, ".page-thumb")[0];
     for (const [width, height, ratio, side] of [
       [300, 560, 16 / 9, false], [720, 880, 4 / 3, false], [960, 400, 16 / 9, true],
+      [960, 630, 16 / 9, false], [1600, 440, 16 / 9, true],
       [960, 757, 16 / 9, false], [960, 757, 9 / 16, true], [2100, 1060, 16 / 9, false],
     ] as const) {
       widget.parentElement!.style.width = `${width}px`;
@@ -367,11 +368,37 @@ describe("<webwriter-pages> in edit mode", function () {
       assert.closeTo(slide.width / slide.height, ratio, 0.01, size);
       assert.closeTo(preview.width / preview.height, ratio, 0.02, size);
       assert.closeTo(page.offsetWidth, 1280, 2, "logical canvas width");
-      assert.isAtMost(slide.top - host.top, 17, "top gutter only");
+      const centerLeft = host.left + (host.width - slide.width) / 2;
+      const centerTop = host.top + (host.height - slide.height) / 2;
+      assert.closeTo(slide.left, side ? Math.max(centerLeft, host.left + strip.width + 16) : centerLeft, 1, size);
+      assert.closeTo(slide.top, side ? centerTop : Math.min(centerTop, host.bottom - strip.height - slide.height - 16), 1, size);
+      assert.isAtMost(strip.bottom, host.bottom + 1, size);
       assert.isAtMost(slide.right, host.right);
       assert.isTrue(side ? strip.right < slide.left : strip.top > slide.bottom, size);
       assert.isAtMost(widget.scrollHeight, widget.clientHeight + 1, size);
       assert.isAtMost(widget.scrollWidth, widget.clientWidth + 1, size);
+    }
+  });
+
+  it("grows full-page Slides previews and their pane up to a limit on either axis", async function () {
+    const widget = await mount(`<webwriter-slides role="document" contenteditable="">${pages(4)}</webwriter-slides>`);
+    const pane = items(widget, '[part="actions"]')[0];
+    const thumb = items(widget, ".page-thumb")[0];
+    for (const axis of ["height", "width"] as const) {
+      const sizes = axis === "height" ? [512, 680, 860, 1050] : [800, 1040, 1440, 1900];
+      const measurements = [];
+      for (const size of sizes) {
+        widget.parentElement!.style.width = (axis === "width" ? size : 640) + "px";
+        widget.style.height = (axis === "height" ? size : 340) + "px";
+        await frame(3);
+        measurements.push([thumb.getBoundingClientRect()[axis], pane.getBoundingClientRect()[axis]]);
+      }
+      for (const [index, name] of ["thumbnail", "pane"].entries()) {
+        const [small, medium, large, capped] = measurements.map(rect => rect[index]);
+        assert.isBelow(small, medium, name + " " + axis);
+        assert.isBelow(medium, large, name + " " + axis);
+        assert.closeTo(large, capped, 1, name + " " + axis);
+      }
     }
   });
 

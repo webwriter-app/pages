@@ -475,31 +475,42 @@ export const pages_styles = css`
 
         :host([role~="document"]:not(:fullscreen):not(.ww-fullscreen)) .pages-view {
             block-size: 100%;
-            align-content: start;
-            grid-template-rows: auto var(--_strip-height);
+            /* Equal margins center the slide until the previews need more room. */
+            grid-template-rows: 1fr auto minmax(var(--_strip-height), 1fr);
             inline-size: min(100%, max(300px, var(--_slide-width) + 2 * var(--_slide-gutter)));
             margin-inline: auto;
 
             .page-viewport {
+                grid-area: 2 / 1;
                 container-type: normal;
                 padding: var(--_slide-gutter);
-                place-items: start center;
             }
 
             .page-stage {
                 inline-size: min(100%, var(--_slide-width));
+            }
+
+            &:not([data-side]) aside {
+                grid-area: 3 / 1;
                 align-self: start;
+                block-size: var(--_strip-height);
             }
 
             &[data-side] {
                 ${sidePreviews}
-                inline-size: min(100%, var(--_rail-width) + var(--_slide-width) + 2 * var(--_slide-gutter));
-                grid-template-columns: var(--_rail-width) minmax(0, 1fr);
+                inline-size: 100%;
+                grid-template-columns: minmax(var(--_rail-width), 1fr) calc(var(--_slide-width) + 2 * var(--_slide-gutter)) 1fr;
                 grid-template-rows: minmax(0, 1fr);
-            }
 
-            &[data-side] aside {
-                grid-area: 1 / 1;
+                .page-viewport {
+                    grid-area: 1 / 2;
+                }
+
+                aside {
+                    grid-area: 1 / 1;
+                    justify-self: end;
+                    inline-size: var(--_rail-width);
+                }
             }
 
             aside[part="actions"] {

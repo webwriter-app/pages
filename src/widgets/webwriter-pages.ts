@@ -293,9 +293,12 @@ export class WebwriterPages extends LitElementWw {
     #fitSlides(ratio: number) {
         const { width, height } = this.slideBounds;
         const gutter = Math.min(16, height / 20);
-        const thumb = Math.min(width * 0.3, 114, 64 * ratio);
-        const rail = thumb + 64;
-        const strip = 100;
+        // Size each candidate along the axis it shares with the slide.
+        const maxThumb = Math.min(width * 0.3, 170, 96 * ratio);
+        const bottomThumb = Math.min(maxThumb, Math.max(48, height / 8) * ratio);
+        const sideThumb = Math.min(maxThumb, Math.max(85, width / 8), height / 4 * ratio);
+        const rail = sideThumb + 64;
+        const strip = bottomThumb / ratio + 36;
         const fit = (w: number, h: number) => Math.min(1280, w - 2 * gutter, (h - 2 * gutter) * ratio);
         const bottom = fit(width, height - strip);
         const left = fit(width - rail, height);
@@ -306,7 +309,7 @@ export class WebwriterPages extends LitElementWw {
             styles: {
                 "--_slide-width": Math.max(1, side ? left : bottom) + "px",
                 "--_slide-gutter": gutter + "px",
-                "--_thumb-width": thumb + "px",
+                "--_thumb-width": (side ? sideThumb : bottomThumb) + "px",
                 "--_rail-width": rail + "px",
                 "--_strip-height": strip + "px",
             },
