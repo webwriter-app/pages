@@ -8,9 +8,11 @@ import "./webwriter-branching-page";
  */
 @customElement("webwriter-branching-scenario")
 export class WebwriterBranchingScenario extends WebwriterPages {
-    static override options = {};
+    override get options() { return this.pageActions; }
 
     override get type() { return "branches" as const; }
     protected override get pageTag() { return "webwriter-branching-page"; }
-    override get layoutState() { return { defaultAttributes: [], surfaceDefaultAttributes: [] }; }
+    override get layoutController() {
+        return { surface: null, state: { defaultAttributes: [], surfaceDefaultAttributes: [] } };
+    }
 }

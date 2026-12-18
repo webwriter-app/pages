@@ -149,11 +149,11 @@ export function testBranchModel() {
             const container = document.createElement("div");
             let score = 0;
             let complete = false;
-            const source = document.createElement("div") as HTMLDivElement & { signals: Record<string, { get(): unknown }> };
+            const source = document.createElement("div") as HTMLDivElement & { signals: Record<string, { shape: string; signal: { get(): unknown } }> };
             source.id = "quiz-a";
             source.signals = {
-                score: { get: () => score },
-                complete: { get: () => complete },
+                score: { shape: "number", signal: { get: () => score } },
+                complete: { shape: "boolean", signal: { get: () => complete } },
             };
             container.append(source);
 

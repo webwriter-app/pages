@@ -1,21 +1,20 @@
 import { html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { LitElementWw, resolveDeclarations, signal } from "@webwriter/lit";
+import { widgetInternals, LitElementWw, computed, signal } from "@webwriter/lit";
 import {
     customElement,
     property,
     queryAssignedElements,
     state,
 } from "lit/decorators.js";
-import type { MsgFn } from "@lit/localize";
 import { localizer } from "@webwriter/lit/localize";
 import { Permissions } from "@webwriter/lit/permissions";
 import { Drag, type DragCommitDetail } from "@webwriter/lit/drag";
 import { transaction } from "@webwriter/widget/transaction";
-import type { ActionDeclaration, OptionDeclaration, Declared } from "@webwriter/widget";
+import type { ActionDeclaration, OptionDeclaration } from "@webwriter/widget";
 import SlIconButton from "@shoelace-style/shoelace/dist/components/icon-button/icon-button.component.js";
 import SlIcon from "@shoelace-style/shoelace/dist/components/icon/icon.component.js";
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 // @ts-ignore The Lit localization CLI generates this JavaScript module.
 import { sourceLocale, targetLocales } from "../../localization/generated/locale-codes.js";
 
@@ -34,7 +33,6 @@ import { ensurePageKeys, pageKey, readBranches, writeBranches, type PageBranch }
 import type { MoveDetail } from "@webwriter/lit/scene";
 import { MAX_PAGE_ASPECT_RATIO, MIN_PAGE_ASPECT_RATIO, PageAspectResize, formatPageAspectRatio, normalizePageAspectRatio } from "../components/page-aspect-resize";
 
-type Labelled = { msg: MsgFn };
 type PagesLayout = "tabs" | "pages" | "carousel" | "branches";
 
 /**
@@ -76,55 +74,24 @@ export class WebwriterPages extends LitElementWw {
         "pages-choice-conditions": PagesChoiceConditions,
     };
 
-    static signals = {
-        /**
-         * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the
-         * number of steps taken). It changes when readers or authors move to another page.
-         */
-        page: { shape: "number", label: "Page" },
-        /** Number of pages. */
-        count: { shape: "number", label: "Page count" },
+    static conversions = {
+        section: { from: "loadSections" },
+        details: { to: "toDetails" },
     };
-
-    static convertFrom = { section: "loadSections" };
-    static convertTo = { details: "toDetails" };
-
-    static options: Record<string, Declared<OptionDeclaration>> = {
-        type: {
-            type: "select",
-            control: "select",
-            attribute: false,
-            label: (widget: Labelled) => widget.msg("View"),
-            options: [
-                { value: "tabs", label: (widget: Labelled) => widget.msg("Tabs") },
-                { value: "carousel", label: (widget: Labelled) => widget.msg("Carousel") },
-            ],
-        },
-        completionIndicators: {
-            type: Boolean,
-            label: (widget: Labelled) => widget.msg("Show completion indicators"),
-        },
-    } satisfies Record<string, Declared<OptionDeclaration>>;
-
-    get options() {
-        const options = resolveDeclarations<OptionDeclaration>(this, (this.constructor as typeof WebwriterPages).options)!;
+    get options(): Record<string, OptionDeclaration> {
+        const choices = [
+            { value: "tabs", label: this.msg("Tabs") },
+            { value: "carousel", label: this.msg("Carousel") },
+        ];
         // Existing decks and scenarios can still display their saved view.
-        const view = options.type;
-        if (this.type === "pages" && view?.type === "select") {
-            view.options?.splice(1, 0, { value: "pages", label: this.msg("Slides") });
-        }
-        if (this.type === "branches" && view?.type === "select") {
-            view.options?.push({ value: "branches", label: this.msg("Branches") });
-        }
-        return options;
+        if (this.type === "pages") choices.splice(1, 0, { value: "pages", label: this.msg("Slides") });
+        if (this.type === "branches") choices.push({ value: "branches", label: this.msg("Branches") });
+        return {
+            type: { type: "select", attribute: false, label: this.msg("View"), options: choices },
+            completionIndicators: { type: "checkbox", label: this.msg("Show completion indicators") },
+            ...this.pageActions,
+        };
     }
-
-    static actions = {
-        addPage: { label: (widget: Labelled) => widget.msg("Add"), buttonGroup: "pages", icon: "Plus", intent: "default" },
-        removeActivePage: { label: (widget: Labelled) => widget.msg("Remove"), buttonGroup: "pages", icon: "Delete", intent: "danger", disabled: true },
-        duplicateActivePage: { label: (widget: Labelled) => widget.msg("Duplicate"), buttonGroup: "pages", icon: "Copy", intent: "default", disabled: true },
-        resetPageAspectRatio: { label: (widget: Labelled) => widget.msg("Reset aspect ratio"), buttonGroup: "pages", icon: "Restore", intent: "default", disabled: true },
-    } satisfies Record<string, Declared<ActionDeclaration>>;
 
     // The drawer labels are computed with `msg`, so the editor reads them again after a language change.
     localize = localizer(this, {
@@ -136,17 +103,17 @@ export class WebwriterPages extends LitElementWw {
     private readonly msg = this.localize.msg;
 
     #permissions = new Permissions(this);
-    #internals = this.attachInternals();
+    #internals = widgetInternals(this);
 
-    /** Lets the editor indicate a selection of the widget itself. */
-    get selectionStates() { return this.#internals.states; }
+    /** Native editor states shared with this widget's page selection indicator. */
+    get editorStates() { return this.#internals.states; }
 
     #syncSelectionWithin() {
         const selection = this.ownerDocument.getSelection();
         if (selection?.rangeCount && (this.contains(selection.anchorNode) || this.contains(selection.focusNode))) {
-            this.selectionStates.add("ww-page-selection");
+            this.editorStates.add("ww-page-selection");
         } else {
-            this.selectionStates.delete("ww-page-selection");
+            this.editorStates.delete("ww-page-selection");
         }
     }
 
@@ -293,9 +260,12 @@ export class WebwriterPages extends LitElementWw {
     #fitSlides(ratio: number) {
         const { width, height } = this.slideBounds;
         const gutter = Math.min(16, height / 20);
-        const thumb = Math.min(width * 0.3, 114, 64 * ratio);
-        const rail = thumb + 64;
-        const strip = 100;
+        // Size each candidate along the axis it shares with the slide.
+        const maxThumb = Math.min(width * 0.3, 170, 96 * ratio);
+        const bottomThumb = Math.min(maxThumb, Math.max(48, height / 8) * ratio);
+        const sideThumb = Math.min(maxThumb, Math.max(85, width / 8), height / 4 * ratio);
+        const rail = sideThumb + 64;
+        const strip = bottomThumb / ratio + 36;
         const fit = (w: number, h: number) => Math.min(1280, w - 2 * gutter, (h - 2 * gutter) * ratio);
         const bottom = fit(width, height - strip);
         const left = fit(width - rail, height);
@@ -306,7 +276,7 @@ export class WebwriterPages extends LitElementWw {
             styles: {
                 "--_slide-width": Math.max(1, side ? left : bottom) + "px",
                 "--_slide-gutter": gutter + "px",
-                "--_thumb-width": thumb + "px",
+                "--_thumb-width": (side ? sideThumb : bottomThumb) + "px",
                 "--_rail-width": rail + "px",
                 "--_strip-height": strip + "px",
             },
@@ -339,8 +309,15 @@ export class WebwriterPages extends LitElementWw {
     #page = signal(1);
     #count = signal(0);
 
-    /** @internal The signals that `static signals` declares. */
-    readonly signals = { page: this.#page, count: this.#count };
+    readonly signals = {
+        /**
+         * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the
+         * number of steps taken). It changes when readers or authors move to another page.
+         */
+        page: { signal: computed(() => this.#page.get()), shape: "number", label: "Page" },
+        /** Number of pages. */
+        count: { signal: computed(() => this.#count.get()), shape: "number", label: "Page count" },
+    };
 
     #actionsDisabled = { duplicateActivePage: true, removeActivePage: true };
     #lifecycle?: AbortController;
@@ -372,18 +349,24 @@ export class WebwriterPages extends LitElementWw {
     #branchAvailabilityKey = "";
 
     /** The drawer declarations with the availability of the page actions, which follows the pages. */
-    get actions() {
-        const actions = resolveDeclarations<ActionDeclaration>(this, WebwriterPages.actions)!;
+    protected get pageActions(): Record<string, ActionDeclaration> {
         return {
-            ...actions,
-            duplicateActivePage: { ...actions.duplicateActivePage, disabled: this.#actionsDisabled.duplicateActivePage },
-            removeActivePage: { ...actions.removeActivePage, disabled: this.#actionsDisabled.removeActivePage },
-            resetPageAspectRatio: { ...actions.resetPageAspectRatio, disabled: !this.hasAttribute("page-aspect-ratio") },
+            addPage: { type: "button", label: this.msg("Add"), buttonGroup: "pages", icon: "Plus", intent: "default" },
+            removeActivePage: { type: "button", label: this.msg("Remove"), buttonGroup: "pages", icon: "Delete", intent: "danger", disabled: this.#actionsDisabled.removeActivePage },
+            duplicateActivePage: { type: "button", label: this.msg("Duplicate"), buttonGroup: "pages", icon: "Copy", intent: "default", disabled: this.#actionsDisabled.duplicateActivePage },
+            resetPageAspectRatio: { type: "button", label: this.msg("Reset aspect ratio"), buttonGroup: "pages", icon: "Restore", intent: "default", disabled: !this.hasAttribute("page-aspect-ratio") },
         };
     }
 
-    /** Identify the current layout from authored settings, including legacy slide decks. */
-    get layoutState() {
+    /** Identify the current layout and expose the active surface of a legacy slide deck. */
+    get layoutController() {
+        return {
+            surface: this.type === "pages" ? this.activePage ?? null : null,
+            state: this.#layoutState(),
+        };
+    }
+
+    #layoutState() {
         if (this.type === "branches") return { variant: "branches" };
         if (this.type === "pages") return { defaultAttributes: ["type"], surfaceDefaultAttributes: ["thumbnail"] };
         if (this.type === "tabs") return {
@@ -391,11 +374,6 @@ export class WebwriterPages extends LitElementWw {
             surfaceDefaultAttributes: ["thumbnail"],
         };
         return null;
-    }
-
-    /** The editor can position content on the active slide in a block or full-page deck. */
-    get editingSurface(): WebwriterPage | null {
-        return this.type === "pages" ? this.activePage ?? null : null;
     }
 
     /** The active page element based on the activePageIndex. */
@@ -442,8 +420,8 @@ export class WebwriterPages extends LitElementWw {
         this.#lifecycle = new AbortController();
         const { signal } = this.#lifecycle;
 
-        window.addEventListener("keydown", this.#aspectResize.cancelOnEscape, { capture: true, signal });
-        window.addEventListener("keydown", (e) => this.#handleKeyDown(e), { signal });
+        this.ownerDocument.defaultView?.addEventListener("keydown", this.#aspectResize.cancelOnEscape, { capture: true, signal });
+        this.ownerDocument.defaultView?.addEventListener("keydown", (e) => this.#handleKeyDown(e), { signal });
         this.#syncSelectionWithin();
         this.ownerDocument.addEventListener("selectionchange", () => this.#handleSelectionChange(), { passive: true, signal });
         this.addEventListener("touchstart", (e) => this.#handleTouchStart(e), { passive: true, signal });
@@ -462,7 +440,7 @@ export class WebwriterPages extends LitElementWw {
     disconnectedCallback() {
         super.disconnectedCallback?.();
         this.#lifecycle?.abort();
-        this.selectionStates.delete("ww-page-selection");
+        this.editorStates.delete("ww-page-selection");
         this.#lifecycle = undefined;
         clearTimeout(this.#changeTimer);
         this.#changeFinished?.();
@@ -557,6 +535,8 @@ export class WebwriterPages extends LitElementWw {
         this.pages?.forEach(
             (page, i) => (page.active = i === this.activePageIndex)
         );
+        // A slide clips its content even when switching views leaves the page dimensions unchanged.
+        if (changed.has("authoredType") || changed.has("legacyHidePagination")) this.activePage?.requestUpdate?.();
         this.#syncCompletionTracking();
         this.#syncConditionMonitoring();
         this.#page.set(this.activePageIndex + 1);
@@ -746,13 +726,39 @@ export class WebwriterPages extends LitElementWw {
         transaction(this, () => this.setAttribute("start-page", pageKey(page)));
     };
 
-    #followBranch = async (target: string) => {
-        const source = this.activePage;
-        const branch = source && readBranches(source).find((entry) => entry.target === target);
-        if (!source || !branch) return;
-        if (!this.#permissions.editing && !evaluateBranch(branch, signalRootFor(this)).available) return;
-        const index = this.pages.findIndex((page) => pageKey(page) === target);
-        if (index < 0) return;
+    #toggleBranchGraph = async () => {
+        if (!this.#permissions.editing || this.type !== "branches") return;
+        this.branchGraphExpanded = !this.branchGraphExpanded;
+        if (!this.branchGraphExpanded) return;
+        // A shadow control can retain the page's native caret. Release it
+        // before focusing the graph so the editor captures the scenario.
+        const selection = this.ownerDocument.getSelection();
+        if (selection && (this.contains(selection.anchorNode) || this.contains(selection.focusNode))) selection.removeAllRanges();
+        await this.updateComplete;
+        if (this.isConnected && this.branchGraphExpanded) this.renderRoot.querySelector<PagesBranches>("pages-branches")?.focus({ preventScroll: true });
+    };
+
+    #branchSelectionChanged = () => {
+        if (!this.branchGraphExpanded) return;
+        if (this.#highlightedWidgets.length) this.#setHighlightedWidgets([]);
+        this.requestUpdate();
+    };
+
+    #choicePageIndex(pages: WebwriterPage[]) {
+        if (!this.branchGraphExpanded || !this.#permissions.editing) return this.activePageIndex;
+        const key = this.renderRoot.querySelector<PagesBranches>("pages-branches")?.selectedPageKey;
+        return key ? pages.findIndex(page => pageKey(page) === key) : -1;
+    }
+
+    #followBranch = async (target: string, backlink = false) => {
+        const pages = this.pages;
+        const current = pages[this.#choicePageIndex(pages)];
+        const index = pages.findIndex((page) => pageKey(page) === target);
+        if (!current || index < 0 || (backlink && !this.#permissions.editing)) return;
+        const source = backlink ? pages[index] : current;
+        const destination = backlink ? pageKey(current) : target;
+        const branch = readBranches(source).find((entry) => entry.target === destination);
+        if (!branch || (!this.#permissions.editing && !evaluateBranch(branch, signalRootFor(this)).available)) return;
         this.branchGraphExpanded = false;
         this.changePage(index);
         await this.updateComplete;
@@ -940,8 +946,17 @@ export class WebwriterPages extends LitElementWw {
     #handleSelectionChange() {
         this.#syncSelectionWithin();
         if ((this.renderRoot as ShadowRoot).activeElement?.classList.contains("page-label-input")) return;
+        const selection = this.ownerDocument.getSelection();
+        if (!selection?.rangeCount) return;
+        if (this.type === "branches" && this.branchGraphExpanded) {
+            const index = this.pages.findIndex(page => page.contains(selection.anchorNode) || page.contains(selection.focusNode));
+            if (index < 0) return;
+            this.branchGraphExpanded = false;
+            this.changePage(index);
+            return;
+        }
         const selectedPageIndex = this.pages?.findIndex((page) =>
-            document.getSelection()?.containsNode(page, true)
+            selection.containsNode(page, true)
         );
         if (selectedPageIndex !== undefined && selectedPageIndex !== -1) {
             this.changePage(selectedPageIndex);
@@ -1307,7 +1322,7 @@ export class WebwriterPages extends LitElementWw {
                             ${branches && view.editing ? html`<pages-branches id="branch-editor" part="branch-editor" contenteditable="false"
                                 ?hidden=${!this.branchGraphExpanded} .collapsed=${!this.branchGraphExpanded}
                                 .view=${view} .pageRatio=${ratio} .startKey=${this.startPage || pageKey(view.pages[0])}
-                                .setBranches=${this.#setBranches} .movePages=${this.#moveBranchPages} .setStart=${this.#setStartPage} .addPageAt=${this.#addBranchPage} .openPage=${this.#openBranchPage}
+                                .selectionChanged=${this.#branchSelectionChanged} .setBranches=${this.#setBranches} .movePages=${this.#moveBranchPages} .setStart=${this.#setStartPage} .addPageAt=${this.#addBranchPage} .openPage=${this.#openBranchPage}
                             ></pages-branches>` : nothing}
                             ${carousel ? html`<div class="controls-overlay slide-controls-overlay" contenteditable="false">
                                 ${renderControls(view)}${renderAddPage(view, "icon")}
@@ -1324,7 +1339,7 @@ export class WebwriterPages extends LitElementWw {
                     </div>
                 </div>
                 ${layout === "pages" ? renderThumbs(view) : nothing}
-                ${branches ? renderBranchChoices(view, this.#setBranches, this.#followBranch, this.branchGraphExpanded, () => this.branchGraphExpanded = !this.branchGraphExpanded, this.#addPageChoice, this.localize.getLocale(), this.#watchPendingSignalTags, this.#setHighlightedWidgets) : nothing}
+                ${branches ? renderBranchChoices(view, this.#choicePageIndex(view.pages), this.#setBranches, this.#followBranch, this.branchGraphExpanded, this.#toggleBranchGraph, this.#addPageChoice, this.localize.getLocale(), this.#watchPendingSignalTags, this.#setHighlightedWidgets) : nothing}
             </div>
             ${branches && view.editing && this.highlightRects.length ? html`
                 <div class="condition-highlights" aria-hidden="true">

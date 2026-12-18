@@ -199,7 +199,6 @@
     }
   },
   "./snippets/slides": {
-    "iconWidget": "webwriter-slides",
     "label": {
       "_": "Slides",
       "en": "Slides",
@@ -418,7 +417,6 @@
     }
   },
   "./snippets/board": {
-    "iconWidget": "webwriter-board",
     "label": {
       "_": "Board",
       "en": "Board",
@@ -922,7 +920,6 @@
     }
   },
   "./snippets/branching-scenario": {
-    "iconWidget": "webwriter-branching-scenario",
     "label": {
       "_": "Branching Scenario",
       "en": "Branching Scenario",

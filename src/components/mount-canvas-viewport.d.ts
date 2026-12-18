@@ -4,6 +4,7 @@ type Operation = "zoom-in" | "zoom-out" | "actual-size" | "fit-content";
 type ViewAction = "save-starting-view" | "show-starting-view" | "delete-starting-view";
 
 export interface CanvasViewportContext {
+    readonly signal: AbortSignal;
     readonly cameraSlot: HTMLSlotElement;
     readonly layer: ShadowRoot;
     addControl(element: Element): void;
@@ -20,7 +21,7 @@ export interface CanvasViewportContext {
     };
 }
 
-export interface CanvasViewport {
+export interface CanvasViewport extends EventListenerObject {
     readonly surface: HTMLElement;
     readonly active: boolean;
     readonly zoom: number;
@@ -30,24 +31,16 @@ export interface CanvasViewport {
     panAtEdge(point: Point): boolean;
     navigate(operation: Operation): void;
     setHand(active: boolean): void;
-    startPan(event: PointerEvent): void;
-    movePan(event: PointerEvent): void;
-    endPan(event: PointerEvent): void;
-    stopPan(pointerId?: number): void;
-    startPinch(event: TouchEvent, ownsStart: boolean): boolean;
-    movePinch(event: TouchEvent): void;
-    endPinch(event?: TouchEvent): void;
-    continuesWheelPan(event: WheelEvent): boolean;
-    stopWheelPan(): void;
-    wheel(event: WheelEvent, respectScrollContainers?: boolean): boolean;
+    handleEvent(event: Event, options?: { allowStart?: boolean; respectScrollContainers?: boolean }): boolean;
+    cancelGestures(...gestures: ("pan" | "pinch" | "wheel")[]): void;
     setMinimapRefreshPaused(paused: boolean): void;
     runViewAction(action: ViewAction): boolean;
     refresh(showControls: boolean): void;
-    destroy(): void;
 }
 
 export function isDocumentCanvas(host: HTMLElement): boolean;
 export function mountCanvasViewport(host: HTMLElement, context: CanvasViewportContext): CanvasViewport;
 export function mountCanvasReading(
-    host: HTMLElement, layer: ShadowRoot, cameraSlot: HTMLSlotElement, setState: (name: string, active: boolean) => void,
+    host: HTMLElement, layer: ShadowRoot, cameraSlot: HTMLSlotElement, signal: AbortSignal,
+    setState: (name: string, active: boolean) => void,
 ): CanvasViewport;

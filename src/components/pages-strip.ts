@@ -38,7 +38,7 @@ export function renderTabs(view: PagesView) {
                                             @focus=${() => view.changePage(index)}
                                             @input=${(event: InputEvent) => view.setPageLabel(page, (event.currentTarget as HTMLInputElement).value)}
                                             @keydown=${(event: KeyboardEvent) => {
-                                                if (event.key === "Enter") {
+                                                if (event.key === "Enter" && !event.isComposing && !event.defaultPrevented) {
                                                     event.preventDefault();
                                                     (event.currentTarget as HTMLInputElement).blur();
                                                 }

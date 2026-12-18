@@ -371,7 +371,7 @@ export class PagesChoiceConditions extends LitElementWw {
     }
 
     #submitOnEnter = (event: KeyboardEvent) => {
-        if (event.key !== "Enter") return;
+        if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
         event.preventDefault();
         this.closest("form")?.requestSubmit();
     };

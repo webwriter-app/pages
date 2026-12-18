@@ -1,3 +1,4 @@
+import type { MsgFn } from "@lit/localize";
 import type { StructuralAction, StructuralContext, StructuralDrop, StructuralEditing, StructuralPermission, StructuralSelection } from "./structural-editing";
 
 const groupSelector = "section.ww-board-group:not([is])";
@@ -26,7 +27,7 @@ function move(parent: Element, source: HTMLElement, before: Node | null) {
     else parent.insertBefore(source, before);
 }
 
-export function boardEditing(host: HTMLElement, label: (source: string) => string): StructuralEditing {
+export function boardEditing(host: HTMLElement, label: MsgFn): StructuralEditing {
     const doc = host.ownerDocument;
     const groups = () => Array.from(host.children).filter((node): node is HTMLElement => isHtml(node) && node.matches(groupSelector));
     const isGroup = (node: Node | null): node is HTMLElement => isHtml(node) && node.parentElement === host && node.matches(groupSelector);
@@ -79,21 +80,21 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
         const result: StructuralAction[] = [];
         const add = (id: string, text: string, target: HTMLElement, permission: StructuralPermission, run: StructuralAction["run"],
             placement?: StructuralAction["placement"], shortText?: string, icon?: string) => {
-            if (context.allows(permission, target)) result.push({ id, label: label(text), target, permission, placement, icon, text: shortText && label(shortText), run });
+            if (context.allows(permission, target)) result.push({ id, label: text, target, permission, placement, icon, text: shortText, run });
         };
-        add("add-column", "Add column", host, "insert", () => {
+        add("add-column", label("Add column"), host, "insert", () => {
             const column = createColumn();
             host.append(column);
             return select(first(column));
-        }, "after", "+ Add column");
+        }, "after", "+ " + label("Add column"));
         const allColumns = columns();
         for (const column of allColumns) {
-            add("add-card", "Add card", column, "insert", () => {
+            add("add-card", label("Add card"), column, "insert", () => {
                 if (!isColumn(column)) return null;
                 const card = createCard();
                 column.append(card);
                 return select(first(card));
-            }, "after", "+ Add card");
+            }, "after", "+ " + label("Add card"));
         }
         const target = context.target;
         const column = columnOf(target);
@@ -102,7 +103,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
         const group = isGroup(target) ? target : null;
         const selectedPart = isColumn(target) || isCard(target) || isGroup(target) ? target : card ?? column;
         if (selectedPart) {
-            add("remove-part", "Delete", selectedPart, "delete", () => {
+            add("remove-part", label("Delete"), selectedPart, "delete", () => {
                 if (!(isGroup(selectedPart) || isColumn(selectedPart) || isCard(selectedPart))) return null;
                 const parent = selectedPart.parentElement!;
                 const card = isCard(selectedPart);
@@ -115,7 +116,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
             const parent = column.parentElement!;
             const owner = isGroup(parent) ? parent : column;
             if (context.allows("insert", host)) {
-                add("group-new", "Create group", column, "move", () => {
+                add("group-new", label("Create group"), column, "move", () => {
                     if (!isColumn(column) || !host.contains(owner)) return null;
                     const group = doc.createElement("section");
                     group.className = "ww-board-group";
@@ -126,7 +127,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
                     removeEmptyGroup(parent, context);
                     return select(heading);
                 }, "controls", undefined, "Group");
-                if (isGroup(parent)) add("group-none", "Remove from group", column, "move", () => {
+                if (isGroup(parent)) add("group-none", label("Remove from group"), column, "move", () => {
                     if (!isColumn(column) || column.parentElement !== parent) return null;
                     move(host, column, parent.nextSibling);
                     removeEmptyGroup(parent, context);
@@ -136,7 +137,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
             for (const direction of ["left", "right"] as const) {
                 const neighbor = adjacentGroup(column, direction);
                 if (neighbor && context.allows("insert", neighbor)) {
-                    add("group-" + direction, direction === "left" ? "Join group to left" : "Join group to right", column, "move", () => {
+                    add("group-" + direction, direction === "left" ? label("Join group to left") : label("Join group to right"), column, "move", () => {
                         if (adjacentGroup(column, direction) !== neighbor || column.parentElement !== parent) return null;
                         move(neighbor, column, direction === "right" ? Array.from(neighbor.children).find(isColumn) ?? null : null);
                         removeEmptyGroup(parent, context);
@@ -147,6 +148,12 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
         }
         if (card && column) {
             const peers = cards(column);
+            const moveLabel = {
+                up: label("Move card up"),
+                down: label("Move card down"),
+                left: label("Move card left"),
+                right: label("Move card right"),
+            };
             for (const direction of ["up", "down", "left", "right"] as const) {
                 const sameColumn = direction === "up" || direction === "down";
                 const neighbors = sameColumn ? peers : allColumns;
@@ -155,7 +162,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
                 const peer = neighbors[index + offset];
                 const parent = sameColumn ? column : peer;
                 if (peer && context.allows("insert", parent)) {
-                    add("move-" + direction, label("Move card") + " " + label(direction), card, "move", () => {
+                    add("move-" + direction, moveLabel[direction], card, "move", () => {
                         if (!isCard(card) || !isColumn(parent) || !host.contains(peer)) return null;
                         move(parent, card, direction === "up" ? peer : direction === "down" ? peer.nextSibling : null);
                         return select(first(card));
@@ -166,14 +173,14 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
         if (selectedScope && isGroup(selectedScope.parentElement)) {
             const group = selectedScope.parentElement;
             const groupColumn = [...group.children].find(isColumn);
-            if (groupColumn) add("enter-heading", "Edit column", groupColumn, "select", () => select(first(groupColumn)));
+            if (groupColumn) add("enter-heading", label("Edit column"), groupColumn, "select", () => select(first(groupColumn)));
         }
         const range = context.range;
         if (column && selectedScope && range && selectedScope.contains(range.startContainer)
             && selectedScope.contains(range.endContainer) && context.canEditRange(range)) {
             for (const asColumn of [false, true]) {
                 const insertionParent = asColumn ? column.parentElement! : column;
-                add(asColumn ? "split-column" : "split-card", asColumn ? "Split column" : "Split card", insertionParent, "insert", () => {
+                add(asColumn ? "split-column" : "split-card", asColumn ? label("Split column") : label("Split card"), insertionParent, "insert", () => {
                     if (!isColumn(column) || !selectedScope.contains(range.startContainer) || !selectedScope.contains(range.endContainer)) return null;
                     range.deleteContents();
                     range.setEnd(selectedScope, selectedScope.childNodes.length);
@@ -209,7 +216,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
                     if (!source || !plainWrapper(source, asColumn ? "ww-board-column" : "ww-board-card")) continue;
                     const previous = peers[peers.indexOf(source) - 1];
                     if (!previous || !context.allows("insert", previous)) continue;
-                    add(asColumn ? "join-column" : "join-card", asColumn ? "Join columns" : "Join cards", source, "delete", () => {
+                    add(asColumn ? "join-column" : "join-card", asColumn ? label("Join columns") : label("Join cards"), source, "delete", () => {
                         if (!host.contains(source) || !host.contains(previous)) return null;
                         const parent = source.parentElement;
                         const heading = asColumn ? source.querySelector(":scope > " + headingSelector) : null;
@@ -306,6 +313,7 @@ export function boardEditing(host: HTMLElement, label: (source: string) => strin
         },
         actions,
         inputAction: (event, context) => {
+            if (event.isComposing || event.defaultPrevented) return null;
             const start = scope(context.target), range = context.range;
             const heading = start?.matches(headingSelector);
             if (event instanceof KeyboardEvent) {

@@ -95,6 +95,15 @@ export const pages_styles = css`
         padding-block-start: 4px;
     }
 
+    .branch-choices[data-editing] { justify-content: flex-end; }
+    .branch-backlinks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sl-spacing-small);
+        margin-inline-end: auto;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
     .branch-choice-wrap { position: relative; max-inline-size: 100%; }
     .branch-choice-wrap .branch-choice { padding-inline-end: 24px; }
 
@@ -145,7 +154,7 @@ export const pages_styles = css`
     .branch-controls button:disabled { opacity: 0.45; cursor: default; }
     .branch-controls .branch-choice[data-conditional] { border-style: dashed; }
     .branch-controls sl-icon { font-size: 16px; pointer-events: none; }
-    .branch-controls .choice-goto, .branch-controls .choice-close {
+    .branch-controls .choice-edit, .branch-controls .choice-close {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -155,12 +164,21 @@ export const pages_styles = css`
         padding: 0;
         border-radius: 50%;
     }
-    .choice-goto {
+    .choice-edit {
         position: absolute;
         inset-block-start: -8px;
         inset-inline-end: -6px;
         box-shadow: 0 1px 3px #0002;
     }
+    .branch-controls .branch-backlink {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sl-spacing-2x-small);
+        border: 0;
+        background: transparent;
+    }
+    .branch-backlink sl-icon { flex: none; }
+    .branch-backlink:dir(rtl) sl-icon { transform: scaleX(-1); }
     .branch-controls .add-choice { display: inline-flex; align-items: center; justify-content: center; inline-size: 36px; padding: 0; }
     .choice-popover {
         inline-size: min(30rem, calc(100vw - 24px));
@@ -249,7 +267,7 @@ export const pages_styles = css`
 
     @media (hover: hover) {
         .branch-controls button:not(:disabled):hover { border-color: var(--_accent); }
-        .branch-controls .graph-toggle:hover { background: transparent; color: var(--_accent); }
+        .branch-controls :is(.graph-toggle, .branch-backlink):hover { color: var(--_accent); }
         .choice-popover-actions .remove-choice:hover { color: var(--sl-color-danger-600); border-color: currentColor; }
     }
     @media (pointer: coarse) {
@@ -265,7 +283,7 @@ export const pages_styles = css`
     /* Keep the strip and the page stationary as author controls appear.
        Focus reveals a control reached with the keyboard. */
     :host(:not(:hover, :state(ww-element-selected), :state(ww-page-selection))) .pages-layout:not(:focus-within) :is(
-        [data-ww-can="edit"], .page-aspect-handle, .choice-goto, .add-choice, .choice-placeholder,
+        [data-ww-can="edit"], .page-aspect-handle, .branch-backlinks, .choice-edit, .add-choice, .choice-placeholder,
         .graph-toggle, .branch-placeholder
     ) {
         opacity: 0;
@@ -475,31 +493,42 @@ export const pages_styles = css`
 
         :host([role~="document"]:not(:fullscreen):not(.ww-fullscreen)) .pages-view {
             block-size: 100%;
-            align-content: start;
-            grid-template-rows: auto var(--_strip-height);
+            /* Equal margins center the slide until the previews need more room. */
+            grid-template-rows: 1fr auto minmax(var(--_strip-height), 1fr);
             inline-size: min(100%, max(300px, var(--_slide-width) + 2 * var(--_slide-gutter)));
             margin-inline: auto;
 
             .page-viewport {
+                grid-area: 2 / 1;
                 container-type: normal;
                 padding: var(--_slide-gutter);
-                place-items: start center;
             }
 
             .page-stage {
                 inline-size: min(100%, var(--_slide-width));
+            }
+
+            &:not([data-side]) aside {
+                grid-area: 3 / 1;
                 align-self: start;
+                block-size: var(--_strip-height);
             }
 
             &[data-side] {
                 ${sidePreviews}
-                inline-size: min(100%, var(--_rail-width) + var(--_slide-width) + 2 * var(--_slide-gutter));
-                grid-template-columns: var(--_rail-width) minmax(0, 1fr);
+                inline-size: 100%;
+                grid-template-columns: minmax(var(--_rail-width), 1fr) calc(var(--_slide-width) + 2 * var(--_slide-gutter)) 1fr;
                 grid-template-rows: minmax(0, 1fr);
-            }
 
-            &[data-side] aside {
-                grid-area: 1 / 1;
+                .page-viewport {
+                    grid-area: 1 / 2;
+                }
+
+                aside {
+                    grid-area: 1 / 1;
+                    justify-self: end;
+                    inline-size: var(--_rail-width);
+                }
             }
 
             aside[part="actions"] {
@@ -875,6 +904,12 @@ export const pages_styles = css`
         cursor: pointer;
         color: var(--sl-color-neutral-800);
         font-size: var(--sl-font-size-small);
+    }
+
+    .fullscreen-btn::part(base) {
+        min-inline-size: 24px;
+        min-block-size: 24px;
+        justify-content: center;
     }
 
     .page-tabs-row {

@@ -19,39 +19,16 @@
           "members": [
             {
               "kind": "field",
-              "name": "#internals",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#stopPrint",
-              "privacy": "private",
-              "type": {
-                "text": "(() => void) | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#editing",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof boardEditing> | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
               "name": "localize"
             },
             {
               "kind": "field",
-              "name": "selectionStates",
+              "name": "editorStates",
               "readonly": true
             },
             {
               "kind": "field",
-              "name": "structuralEditing",
+              "name": "layoutController",
               "description": "Supplies structural commands and editing scopes to WebWriter.",
               "readonly": true
             }
@@ -203,15 +180,6 @@
           "members": [
             {
               "kind": "field",
-              "name": "#internals",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPage",
-                "module": "src/widgets/webwriter-page.ts"
-              }
-            },
-            {
-              "kind": "field",
               "name": "active",
               "type": {
                 "text": "boolean"
@@ -358,12 +326,10 @@
             {
               "kind": "field",
               "name": "options",
-              "readonly": true,
               "type": {
-                "text": "Record<string, Declared<OptionDeclaration>>"
+                "text": "Record<string, OptionDeclaration>"
               },
-              "static": true,
-              "default": "{}",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -384,83 +350,9 @@
             },
             {
               "kind": "field",
-              "name": "pageTag",
-              "privacy": "protected",
+              "name": "layoutController",
+              "description": "Identify the current layout and expose the active surface of a legacy slide deck.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "layoutState",
-              "description": "Identify the current layout from authored settings, including legacy slide decks.",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "scopedElements",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \"sl-icon-button\": SlIconButton, \"sl-icon\": SlIcon, \"pages-branches\": PagesBranches, \"pages-choice-conditions\": PagesChoiceConditions, }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ /** * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the * number of steps taken). It changes when readers or authors move to another page. */ page: { shape: \"number\", label: \"Page\" }, /** Number of pages. */ count: { shape: \"number\", label: \"Page count\" }, }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ section: \"loadSections\" }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ details: \"toDetails\" }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "description": "The drawer declarations with the availability of the page actions, which follows the pages.",
-              "readonly": true,
-              "static": true,
-              "default": "{ addPage: { label: (widget: Labelled) => widget.msg(\"Add\"), buttonGroup: \"pages\", icon: \"Plus\", intent: \"default\" }, removeActivePage: { label: (widget: Labelled) => widget.msg(\"Remove\"), buttonGroup: \"pages\", icon: \"Delete\", intent: \"danger\", disabled: true }, duplicateActivePage: { label: (widget: Labelled) => widget.msg(\"Duplicate\"), buttonGroup: \"pages\", icon: \"Copy\", intent: \"default\", disabled: true }, resetPageAspectRatio: { label: (widget: Labelled) => widget.msg(\"Reset aspect ratio\"), buttonGroup: \"pages\", icon: \"Restore\", intent: \"default\", disabled: true }, } satisfies Record<string, Declared<ActionDeclaration>>",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -476,62 +368,9 @@
             },
             {
               "kind": "field",
-              "name": "msg",
-              "privacy": "private",
+              "name": "editorStates",
+              "description": "Native editor states shared with this widget's page selection indicator.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "selectionStates",
-              "description": "Lets the editor indicate a selection of the widget itself.",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncSelectionWithin",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "legacyHidePagination",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "attribute": "hide-pagination",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -598,162 +437,9 @@
               }
             },
             {
-              "kind": "field",
-              "name": "aspectPreview",
-              "type": {
-                "text": "number | null"
-              },
-              "privacy": "private",
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectEditing",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectFullscreen",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#lastPageRatio",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectCaptureRevision",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#resetAspectDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectResize",
-              "privacy": "private",
-              "default": "new PageAspectResize({ read: () => { const stage = this.renderRoot.querySelector(\".page-stage\"); if (!this.isConnected || !this.#permissions.editing || !stage) return null; const rect = stage.getBoundingClientRect(); return { ratio: this.#pageRatio, width: rect.width, height: rect.height }; }, preview: ratio => { if (ratio !== this.aspectPreview) this.#aspectCaptureRevision++; this.aspectPreview = ratio; }, commit: ratio => transaction(this, async () => { if (!this.isConnected || !this.#permissions.editing) return; this.pageAspectRatio = ratio; await this.updateComplete; await this.#waitForThumbnail(); }), })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageRatio",
-              "privacy": "private",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#positionAspectLabel",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#resizePagePointerDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
               "kind": "method",
               "name": "resetPageAspectRatio",
               "description": "Restore the exact orientation default by removing the authored override.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "assignedPages",
-              "type": {
-                "text": "Element[]"
-              },
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "pages",
-              "privacy": "protected",
-              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -767,489 +453,6 @@
               },
               "default": "0",
               "description": "Index of the currently active page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "tabScroll",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ backward: false, forward: false }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "slideBounds",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ width: 0, height: 0 }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#slideObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#fitSlides",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "ratio",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#tabScroller",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#tabResizeObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageAttributesObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (records.some((record) => (record.target.parentNode === this && (record.target as Element).localName === this.pageTag) || (this.type === \"branches\" && (record.attributeName === \"id\" || record.type === \"childList\")) )) { this.requestUpdate(); } })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#documentSignalObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (this.type !== \"branches\") return; const affectsSignalLookup = records.some((record) => { if (this.contains(record.target)) return false; if (record.type === \"attributes\") return record.attributeName === \"id\"; return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && (node.localName.includes(\"-\") || node.hasAttribute(\"id\") || node.querySelector(\"[id]\")) ); }); if (affectsSignalLookup) this.requestUpdate(); })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pendingSignalTags",
-              "privacy": "private",
-              "default": "new Set<string>()",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#page",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#count",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#actionsDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ duplicateActivePage: true, removeActivePage: true }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#lifecycle",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeFinished",
-              "privacy": "private",
-              "type": {
-                "text": "() => void | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#thumbnailTask",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartX",
-              "privacy": "private",
-              "type": {
-                "text": "number | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartY",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchTarget",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completedPages",
-              "privacy": "private",
-              "default": "new Set<WebwriterPage>()",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionPage",
-              "privacy": "private",
-              "type": {
-                "text": "WebwriterPage | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionVisible",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionReachedBottom",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionIntersection",
-              "privacy": "private",
-              "type": {
-                "text": "IntersectionObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionMutation",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#readingBranches",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "branchGraphExpanded",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchPageAnimation",
-              "privacy": "private",
-              "type": {
-                "text": "Animation | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightedWidgets",
-              "privacy": "private",
-              "type": {
-                "text": "Element[]"
-              },
-              "default": "[]",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "highlightRects",
-              "type": {
-                "text": "Array<{ top: number; left: number; width: number; height: number }>"
-              },
-              "privacy": "private",
-              "default": "[]",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setInterval> | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorRoot",
-              "privacy": "private",
-              "type": {
-                "text": "ParentNode | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchAvailabilityKey",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\"",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "editingSurface",
-              "type": {
-                "text": "WebwriterPage | null"
-              },
-              "description": "The editor can position content on the active slide in a block or full-page deck.",
-              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -1289,161 +492,6 @@
               },
               "description": "False if Pages is on the first page.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "isFullscreen",
-              "privacy": "protected",
-              "description": "Whether the sequence of pages is currently displayed in fullscreen mode.",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#handleFullscreenChange",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#stopCompletionTracking",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncCompletionTracking",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#queueCompletionCheck",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#checkCompletion",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#updateTabScroll",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#scrollTabs",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setPageLabel",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setBranches",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#addPageChoice",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#addBranchPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#moveBranchPages",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setStartPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#followBranch",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#openBranchPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#fadeInBranchPage",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -1514,42 +562,6 @@
             },
             {
               "kind": "method",
-              "name": "#createPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#addPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "duplicatePage",
               "parameters": [
                 {
@@ -1560,23 +572,6 @@
                 }
               ],
               "description": "Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#duplicatePage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -1610,28 +605,6 @@
             },
             {
               "kind": "method",
-              "name": "#selectPageStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "page",
-                  "type": {
-                    "text": "WebwriterPage"
-                  }
-                },
-                {
-                  "name": "{ firstElementOnly = false }",
-                  "default": "{}"
-                }
-              ],
-              "description": "Return document editing to the first content of the page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "nextPage",
               "parameters": [
                 {
@@ -1644,280 +617,6 @@
                 }
               ],
               "description": "Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleSelectionChange",
-              "privacy": "private",
-              "description": "Follows the selection to the page that contains it.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleKeyDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ],
-              "description": "Handles keyboard navigation for the sequence of pages.\nArrowRight advances to the next page, ArrowLeft goes back.\nOnly possible in preview mode.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#takesText",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "Whether the element is a place where arrow keys move a caret or a value.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the start of a touch event for swipe navigation.\nRecords the initial touch position and target element.\nOnly active in fullscreen mode.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#isInteractiveTarget",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "Element | null"
-                  }
-                }
-              ],
-              "description": "Determines if the given element or any of its ancestors (up to the sequence of pages container) is an interactive element.\nUsed to prevent swipe navigation when interacting with widgets or interactive elements.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchEnd",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the end of a touch event for swipe navigation.\nDetermines the swipe direction and navigates to the next or previous page accordingly.\nIgnores swipes on interactive elements or if the swipe distance is too small.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "handleNextPageClick",
-              "privacy": "protected",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "MouseEvent | KeyboardEvent"
-                  },
-                  "description": "The triggering mouse or keyboard event."
-                },
-                {
-                  "name": "backwards",
-                  "default": "false",
-                  "description": "Whether to navigate backward (default is false)."
-                }
-              ],
-              "description": "Handles navigation to the next or previous page based on user input.\n- Shift key: jump by the total number of pages.\n- Ctrl key: jump by 10 pages.\n- Otherwise: move by one page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "changePage",
-              "privacy": "protected",
-              "description": "Changes the active page to the specified index.\nWaits for rendering to finish, scrolls the active page into view,\nand generates a thumbnail preview.",
-              "parameters": [
-                {
-                  "description": "The index of the page to activate.",
-                  "name": "index"
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#waitForThumbnail",
-              "privacy": "private",
-              "description": "Keep ratio snapshots in the same undo step, including a debounce replaced by a newer capture.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "onDragCommit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ],
-              "description": "Moves the dragged page to the place the drop resolved to.\nThe thumbnails and tabs stand for the authored `webwriter-page` children,\nso the commit moves the page itself and the lifted item settles at the new layout.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#watchPendingSignalTags",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setHighlightedWidgets",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#updateHighlightRects",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#branchAvailabilitySnapshot",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "string"
-                }
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#checkBranchConditions",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#scheduleBranchConditionCheck",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#stopConditionMonitoring",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncConditionMonitoring",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#showBranchPlaceholder",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#view",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "PagesView"
-                }
-              },
-              "description": "The sequence of pages as seen by the strip and control components.",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -2020,19 +719,6 @@
               }
             },
             {
-              "name": "hide-pagination",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "fieldName": "legacyHidePagination",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
               "name": "start-page",
               "type": {
                 "text": "string"
@@ -2097,6 +783,18 @@
                 "module": "src/widgets/webwriter-pages.ts"
               }
             }
+          ],
+          "signals": [
+            {
+              "name": "page",
+              "shape": "number",
+              "description": "Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the\nnumber of steps taken). It changes when readers or authors move to another page."
+            },
+            {
+              "name": "count",
+              "shape": "number",
+              "description": "Number of pages."
+            }
           ]
         }
       ],
@@ -2136,68 +834,13 @@
           "members": [
             {
               "kind": "field",
-              "name": "editingSurface",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#reader",
-              "privacy": "private",
+              "name": "layoutController",
               "type": {
-                "text": "CanvasViewport | null"
+                "text": "object"
               },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#editingViewport",
-              "privacy": "private",
-              "type": {
-                "text": "CanvasViewport | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#observer",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#updateReader",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "mountLayoutViewport",
-              "return": {
-                "type": {
-                  "text": "CanvasViewport | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "context",
-                  "type": {
-                    "text": "CanvasViewportContext"
-                  }
-                }
-              ],
-              "description": "Host-managed editing and standalone reading share this widget's viewport."
-            },
-            {
-              "kind": "field",
-              "name": "surfaceOptions",
-              "readonly": true
+              "readonly": true,
+              "default": "{ surface: this, surfaceOptions: { emptyHint: \"Double click / long tap to insert text, or drop content anywhere\", grid: { spacing: 20, visible: \"always\" }, removeEmptyText: true, resizeHeight: true, } as const, mountViewport: (context: CanvasViewportContext) => this.#mountViewport(context), }",
+              "description": "Expose the canvas surface, grid and editor viewport."
             }
           ],
           "superclass": {
@@ -2242,11 +885,6 @@
             }
           ],
           "members": [
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private"
-            },
             {
               "kind": "field",
               "name": "active",
@@ -2482,50 +1120,20 @@
             },
             {
               "kind": "field",
-              "name": "signals",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ /** * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the * number of steps taken). It changes when readers or authors move to another page. */ page: { shape: \"number\", label: \"Page\" }, /** Number of pages. */ count: { shape: \"number\", label: \"Page count\" }, }"
-            },
-            {
-              "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ section: \"loadSections\" }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ details: \"toDetails\" }"
+              "default": "{ section: { from: \"loadSections\" }, details: { to: \"toDetails\" }, }"
             },
             {
               "kind": "field",
               "name": "options",
               "type": {
-                "text": "Record<string, Declared<OptionDeclaration>>"
+                "text": "Record<string, OptionDeclaration>"
               },
-              "static": true,
-              "default": "{ type: { type: \"select\", control: \"select\", attribute: false, label: (widget: Labelled) => widget.msg(\"View\"), options: [ { value: \"tabs\", label: (widget: Labelled) => widget.msg(\"Tabs\") }, { value: \"carousel\", label: (widget: Labelled) => widget.msg(\"Carousel\") }, ], }, completionIndicators: { type: Boolean, label: (widget: Labelled) => widget.msg(\"Show completion indicators\"), }, } satisfies Record<string, Declared<OptionDeclaration>>"
-            },
-            {
-              "kind": "field",
-              "name": "options",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "static": true,
-              "default": "{ addPage: { label: (widget: Labelled) => widget.msg(\"Add\"), buttonGroup: \"pages\", icon: \"Plus\", intent: \"default\" }, removeActivePage: { label: (widget: Labelled) => widget.msg(\"Remove\"), buttonGroup: \"pages\", icon: \"Delete\", intent: \"danger\", disabled: true }, duplicateActivePage: { label: (widget: Labelled) => widget.msg(\"Duplicate\"), buttonGroup: \"pages\", icon: \"Copy\", intent: \"default\", disabled: true }, resetPageAspectRatio: { label: (widget: Labelled) => widget.msg(\"Reset aspect ratio\"), buttonGroup: \"pages\", icon: \"Restore\", intent: \"default\", disabled: true }, } satisfies Record<string, Declared<ActionDeclaration>>"
             },
             {
               "kind": "field",
@@ -2533,42 +1141,9 @@
             },
             {
               "kind": "field",
-              "name": "msg",
-              "privacy": "private",
+              "name": "editorStates",
+              "description": "Native editor states shared with this widget's page selection indicator.",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "selectionStates",
-              "description": "Lets the editor indicate a selection of the widget itself.",
-              "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "#syncSelectionWithin",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "legacyHidePagination",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "attribute": "hide-pagination"
             },
             {
               "kind": "field",
@@ -2623,97 +1198,6 @@
               "reflects": true
             },
             {
-              "kind": "field",
-              "name": "aspectPreview",
-              "type": {
-                "text": "number | null"
-              },
-              "privacy": "private",
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectEditing",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectFullscreen",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#lastPageRatio",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectCaptureRevision",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#resetAspectDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
-            },
-            {
-              "kind": "field",
-              "name": "#aspectResize",
-              "privacy": "private",
-              "default": "new PageAspectResize({ read: () => { const stage = this.renderRoot.querySelector(\".page-stage\"); if (!this.isConnected || !this.#permissions.editing || !stage) return null; const rect = stage.getBoundingClientRect(); return { ratio: this.#pageRatio, width: rect.width, height: rect.height }; }, preview: ratio => { if (ratio !== this.aspectPreview) this.#aspectCaptureRevision++; this.aspectPreview = ratio; }, commit: ratio => transaction(this, async () => { if (!this.isConnected || !this.#permissions.editing) return; this.pageAspectRatio = ratio; await this.updateComplete; await this.#waitForThumbnail(); }), })"
-            },
-            {
-              "kind": "field",
-              "name": "#pageRatio",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "#positionAspectLabel",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#resizePagePointerDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
-            },
-            {
               "kind": "method",
               "name": "resetPageAspectRatio",
               "description": "Restore the exact orientation default by removing the authored override."
@@ -2723,14 +1207,6 @@
               "name": "pageTag",
               "privacy": "protected",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "assignedPages",
-              "type": {
-                "text": "Element[]"
-              },
-              "privacy": "private"
             },
             {
               "kind": "field",
@@ -2749,337 +1225,18 @@
             },
             {
               "kind": "field",
-              "name": "tabScroll",
+              "name": "pageActions",
               "type": {
-                "text": "object"
+                "text": "Record<string, ActionDeclaration>"
               },
-              "privacy": "private",
-              "default": "{ backward: false, forward: false }"
-            },
-            {
-              "kind": "field",
-              "name": "slideBounds",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ width: 0, height: 0 }"
-            },
-            {
-              "kind": "field",
-              "name": "#slideObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#fitSlides",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "ratio",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "field",
-              "name": "#tabScroller",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tabResizeObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageAttributesObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (records.some((record) => (record.target.parentNode === this && (record.target as Element).localName === this.pageTag) || (this.type === \"branches\" && (record.attributeName === \"id\" || record.type === \"childList\")) )) { this.requestUpdate(); } })"
-            },
-            {
-              "kind": "field",
-              "name": "#documentSignalObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (this.type !== \"branches\") return; const affectsSignalLookup = records.some((record) => { if (this.contains(record.target)) return false; if (record.type === \"attributes\") return record.attributeName === \"id\"; return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && (node.localName.includes(\"-\") || node.hasAttribute(\"id\") || node.querySelector(\"[id]\")) ); }); if (affectsSignalLookup) this.requestUpdate(); })"
-            },
-            {
-              "kind": "field",
-              "name": "#pendingSignalTags",
-              "privacy": "private",
-              "default": "new Set<string>()"
-            },
-            {
-              "kind": "field",
-              "name": "#page",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#count",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#actionsDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ duplicateActivePage: true, removeActivePage: true }"
-            },
-            {
-              "kind": "field",
-              "name": "#lifecycle",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeFinished",
-              "privacy": "private",
-              "type": {
-                "text": "() => void | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#thumbnailTask",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartX",
-              "privacy": "private",
-              "type": {
-                "text": "number | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartY",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#touchTarget",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#completedPages",
-              "privacy": "private",
-              "default": "new Set<WebwriterPage>()"
-            },
-            {
-              "kind": "field",
-              "name": "#completionPage",
-              "privacy": "private",
-              "type": {
-                "text": "WebwriterPage | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionVisible",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#completionReachedBottom",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#completionIntersection",
-              "privacy": "private",
-              "type": {
-                "text": "IntersectionObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionMutation",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#readingBranches",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "branchGraphExpanded",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#branchPageAnimation",
-              "privacy": "private",
-              "type": {
-                "text": "Animation | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightedWidgets",
-              "privacy": "private",
-              "type": {
-                "text": "Element[]"
-              },
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "#highlightAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "highlightRects",
-              "type": {
-                "text": "Array<{ top: number; left: number; width: number; height: number }>"
-              },
-              "privacy": "private",
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setInterval> | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorRoot",
-              "privacy": "private",
-              "type": {
-                "text": "ParentNode | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchAvailabilityKey",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\""
-            },
-            {
-              "kind": "field",
-              "name": "actions",
+              "privacy": "protected",
               "description": "The drawer declarations with the availability of the page actions, which follows the pages.",
               "readonly": true
             },
             {
               "kind": "field",
-              "name": "layoutState",
-              "description": "Identify the current layout from authored settings, including legacy slide decks.",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "editingSurface",
-              "type": {
-                "text": "WebwriterPage | null"
-              },
-              "description": "The editor can position content on the active slide in a block or full-page deck.",
+              "name": "layoutController",
+              "description": "Identify the current layout and expose the active surface of a legacy slide deck.",
               "readonly": true
             },
             {
@@ -3115,86 +1272,6 @@
               "privacy": "protected",
               "description": "Whether the sequence of pages is currently displayed in fullscreen mode.",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#handleFullscreenChange",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#stopCompletionTracking",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#syncCompletionTracking",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#queueCompletionCheck",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#checkCompletion",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#updateTabScroll",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#scrollTabs",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setPageLabel",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setBranches",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#addPageChoice",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#addBranchPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#moveBranchPages",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setStartPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#followBranch",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#openBranchPage",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#fadeInBranchPage",
-              "privacy": "private"
             },
             {
               "kind": "method",
@@ -3245,34 +1322,6 @@
             },
             {
               "kind": "method",
-              "name": "#createPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#addPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "duplicatePage",
               "parameters": [
                 {
@@ -3283,19 +1332,6 @@
                 }
               ],
               "description": "Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`."
-            },
-            {
-              "kind": "method",
-              "name": "#duplicatePage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -3317,24 +1353,6 @@
             },
             {
               "kind": "method",
-              "name": "#selectPageStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "page",
-                  "type": {
-                    "text": "WebwriterPage"
-                  }
-                },
-                {
-                  "name": "{ firstElementOnly = false }",
-                  "default": "{}"
-                }
-              ],
-              "description": "Return document editing to the first content of the page."
-            },
-            {
-              "kind": "method",
               "name": "nextPage",
               "parameters": [
                 {
@@ -3347,87 +1365,6 @@
                 }
               ],
               "description": "Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page."
-            },
-            {
-              "kind": "method",
-              "name": "#handleSelectionChange",
-              "privacy": "private",
-              "description": "Follows the selection to the page that contains it."
-            },
-            {
-              "kind": "method",
-              "name": "#handleKeyDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ],
-              "description": "Handles keyboard navigation for the sequence of pages.\nArrowRight advances to the next page, ArrowLeft goes back.\nOnly possible in preview mode."
-            },
-            {
-              "kind": "method",
-              "name": "#takesText",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "Whether the element is a place where arrow keys move a caret or a value."
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the start of a touch event for swipe navigation.\nRecords the initial touch position and target element.\nOnly active in fullscreen mode."
-            },
-            {
-              "kind": "method",
-              "name": "#isInteractiveTarget",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "Element | null"
-                  }
-                }
-              ],
-              "description": "Determines if the given element or any of its ancestors (up to the sequence of pages container) is an interactive element.\nUsed to prevent swipe navigation when interacting with widgets or interactive elements."
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchEnd",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the end of a touch event for swipe navigation.\nDetermines the swipe direction and navigates to the next or previous page accordingly.\nIgnores swipes on interactive elements or if the swipe distance is too small."
             },
             {
               "kind": "method",
@@ -3460,87 +1397,6 @@
                   "name": "index"
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "#waitForThumbnail",
-              "privacy": "private",
-              "description": "Keep ratio snapshots in the same undo step, including a debounce replaced by a newer capture."
-            },
-            {
-              "kind": "method",
-              "name": "onDragCommit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ],
-              "description": "Moves the dragged page to the place the drop resolved to.\nThe thumbnails and tabs stand for the authored `webwriter-page` children,\nso the commit moves the page itself and the lifted item settles at the new layout."
-            },
-            {
-              "kind": "field",
-              "name": "#watchPendingSignalTags",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#setHighlightedWidgets",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#updateHighlightRects",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#branchAvailabilitySnapshot",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "string"
-                }
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#checkBranchConditions",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#scheduleBranchConditionCheck",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#stopConditionMonitoring",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#syncConditionMonitoring",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#showBranchPlaceholder",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#view",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "PagesView"
-                }
-              },
-              "description": "The sequence of pages as seen by the strip and control components."
             }
           ],
           "events": [
@@ -3560,15 +1416,6 @@
               "description": "`\"tabs\"`: a tab strip with the page labels; `\"pages\"`: legacy slides (use `webwriter-slides` for new decks); `\"carousel\"`: compact previous/next controls over the page; `\"branches\"`: readers move only by each page's choices. Any other value means `\"tabs\"`. Older documents may add the deprecated `hide-pagination` to `type=\"pages\"`, which shows Carousel; write `type=\"carousel\"` instead.",
               "name": "type",
               "default": "\"tabs\""
-            },
-            {
-              "name": "hide-pagination",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "fieldName": "legacyHidePagination"
             },
             {
               "name": "start-page",
@@ -3611,6 +1458,18 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "page",
+              "shape": "number",
+              "description": "Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the\nnumber of steps taken). It changes when readers or authors move to another page."
+            },
+            {
+              "name": "count",
+              "shape": "number",
+              "description": "Number of pages."
+            }
+          ],
           "tagName": "webwriter-pages",
           "customElement": true
         }
@@ -3656,12 +1515,10 @@
             {
               "kind": "field",
               "name": "options",
-              "readonly": true,
               "type": {
-                "text": "Record<string, Declared<OptionDeclaration>>"
+                "text": "Record<string, OptionDeclaration>"
               },
-              "static": true,
-              "default": "{ completionIndicators: WebwriterPages.options.completionIndicators }",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -3682,92 +1539,9 @@
             },
             {
               "kind": "field",
-              "name": "surfaceOptions",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#fragmentWindow",
-              "privacy": "private",
-              "type": {
-                "text": "Window | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#revealFragment",
-              "privacy": "private",
-              "description": "Reveal authored targets on another slide before scrolling to them.\nMigrated native decks keep their original slide and content IDs."
-            },
-            {
-              "kind": "field",
-              "name": "layoutState",
-              "description": "Ignore the generated thumbnail when checking whether a new deck is empty.",
+              "name": "layoutController",
+              "description": "Expose the active slide and ignore generated thumbnails when checking for an empty deck.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "scopedElements",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \"sl-icon-button\": SlIconButton, \"sl-icon\": SlIcon, \"pages-branches\": PagesBranches, \"pages-choice-conditions\": PagesChoiceConditions, }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ /** * Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the * number of steps taken). It changes when readers or authors move to another page. */ page: { shape: \"number\", label: \"Page\" }, /** Number of pages. */ count: { shape: \"number\", label: \"Page count\" }, }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ section: \"loadSections\" }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ details: \"toDetails\" }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "description": "The drawer declarations with the availability of the page actions, which follows the pages.",
-              "readonly": true,
-              "static": true,
-              "default": "{ addPage: { label: (widget: Labelled) => widget.msg(\"Add\"), buttonGroup: \"pages\", icon: \"Plus\", intent: \"default\" }, removeActivePage: { label: (widget: Labelled) => widget.msg(\"Remove\"), buttonGroup: \"pages\", icon: \"Delete\", intent: \"danger\", disabled: true }, duplicateActivePage: { label: (widget: Labelled) => widget.msg(\"Duplicate\"), buttonGroup: \"pages\", icon: \"Copy\", intent: \"default\", disabled: true }, resetPageAspectRatio: { label: (widget: Labelled) => widget.msg(\"Reset aspect ratio\"), buttonGroup: \"pages\", icon: \"Restore\", intent: \"default\", disabled: true }, } satisfies Record<string, Declared<ActionDeclaration>>",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -3783,62 +1557,9 @@
             },
             {
               "kind": "field",
-              "name": "msg",
-              "privacy": "private",
+              "name": "editorStates",
+              "description": "Native editor states shared with this widget's page selection indicator.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#internals",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "selectionStates",
-              "description": "Lets the editor indicate a selection of the widget itself.",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncSelectionWithin",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "legacyHidePagination",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "attribute": "hide-pagination",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -3905,172 +1626,9 @@
               }
             },
             {
-              "kind": "field",
-              "name": "aspectPreview",
-              "type": {
-                "text": "number | null"
-              },
-              "privacy": "private",
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectEditing",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectFullscreen",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#lastPageRatio",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectCaptureRevision",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#resetAspectDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#aspectResize",
-              "privacy": "private",
-              "default": "new PageAspectResize({ read: () => { const stage = this.renderRoot.querySelector(\".page-stage\"); if (!this.isConnected || !this.#permissions.editing || !stage) return null; const rect = stage.getBoundingClientRect(); return { ratio: this.#pageRatio, width: rect.width, height: rect.height }; }, preview: ratio => { if (ratio !== this.aspectPreview) this.#aspectCaptureRevision++; this.aspectPreview = ratio; }, commit: ratio => transaction(this, async () => { if (!this.isConnected || !this.#permissions.editing) return; this.pageAspectRatio = ratio; await this.updateComplete; await this.#waitForThumbnail(); }), })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageRatio",
-              "privacy": "private",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#positionAspectLabel",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#resizePagePointerDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
               "kind": "method",
               "name": "resetPageAspectRatio",
               "description": "Restore the exact orientation default by removing the authored override.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "pageTag",
-              "privacy": "protected",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "assignedPages",
-              "type": {
-                "text": "Element[]"
-              },
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "pages",
-              "privacy": "protected",
-              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -4084,489 +1642,6 @@
               },
               "default": "0",
               "description": "Index of the currently active page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "tabScroll",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ backward: false, forward: false }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "slideBounds",
-              "type": {
-                "text": "object"
-              },
-              "privacy": "private",
-              "default": "{ width: 0, height: 0 }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#slideObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#fitSlides",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "ratio",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#tabScroller",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#tabResizeObserver",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pageAttributesObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (records.some((record) => (record.target.parentNode === this && (record.target as Element).localName === this.pageTag) || (this.type === \"branches\" && (record.attributeName === \"id\" || record.type === \"childList\")) )) { this.requestUpdate(); } })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#documentSignalObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if (this.type !== \"branches\") return; const affectsSignalLookup = records.some((record) => { if (this.contains(record.target)) return false; if (record.type === \"attributes\") return record.attributeName === \"id\"; return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && (node.localName.includes(\"-\") || node.hasAttribute(\"id\") || node.querySelector(\"[id]\")) ); }); if (affectsSignalLookup) this.requestUpdate(); })",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#pendingSignalTags",
-              "privacy": "private",
-              "default": "new Set<string>()",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#page",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#count",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#actionsDisabled",
-              "privacy": "private",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ duplicateActivePage: true, removeActivePage: true }",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#lifecycle",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#changeFinished",
-              "privacy": "private",
-              "type": {
-                "text": "() => void | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#thumbnailTask",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartX",
-              "privacy": "private",
-              "type": {
-                "text": "number | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchStartY",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#touchTarget",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completedPages",
-              "privacy": "private",
-              "default": "new Set<WebwriterPage>()",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionPage",
-              "privacy": "private",
-              "type": {
-                "text": "WebwriterPage | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionVisible",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionReachedBottom",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionIntersection",
-              "privacy": "private",
-              "type": {
-                "text": "IntersectionObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionMutation",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#completionFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#readingBranches",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "branchGraphExpanded",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchPageAnimation",
-              "privacy": "private",
-              "type": {
-                "text": "Animation | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightedWidgets",
-              "privacy": "private",
-              "type": {
-                "text": "Element[]"
-              },
-              "default": "[]",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#highlightResize",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "highlightRects",
-              "type": {
-                "text": "Array<{ top: number; left: number; width: number; height: number }>"
-              },
-              "privacy": "private",
-              "default": "[]",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorAbort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorTimer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setInterval> | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorFrame",
-              "privacy": "private",
-              "type": {
-                "text": "number | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#conditionMonitorRoot",
-              "privacy": "private",
-              "type": {
-                "text": "ParentNode | undefined"
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#branchAvailabilityKey",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\"",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "editingSurface",
-              "type": {
-                "text": "WebwriterPage | null"
-              },
-              "description": "The editor can position content on the active slide in a block or full-page deck.",
-              "readonly": true,
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -4606,161 +1681,6 @@
               },
               "description": "False if Pages is on the first page.",
               "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "isFullscreen",
-              "privacy": "protected",
-              "description": "Whether the sequence of pages is currently displayed in fullscreen mode.",
-              "readonly": true,
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#handleFullscreenChange",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#stopCompletionTracking",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncCompletionTracking",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#queueCompletionCheck",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#checkCompletion",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#updateTabScroll",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#scrollTabs",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setPageLabel",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setBranches",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#addPageChoice",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#addBranchPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#moveBranchPages",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setStartPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#followBranch",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#openBranchPage",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#fadeInBranchPage",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -4831,42 +1751,6 @@
             },
             {
               "kind": "method",
-              "name": "#createPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#addPage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "optional": true,
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "duplicatePage",
               "parameters": [
                 {
@@ -4877,23 +1761,6 @@
                 }
               ],
               "description": "Insert a copy of the page at `index` after it and show it; the copy has no `page-key`, `node-x` or `node-y`.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#duplicatePage",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ],
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -4927,28 +1794,6 @@
             },
             {
               "kind": "method",
-              "name": "#selectPageStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "page",
-                  "type": {
-                    "text": "WebwriterPage"
-                  }
-                },
-                {
-                  "name": "{ firstElementOnly = false }",
-                  "default": "{}"
-                }
-              ],
-              "description": "Return document editing to the first content of the page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "nextPage",
               "parameters": [
                 {
@@ -4961,280 +1806,6 @@
                 }
               ],
               "description": "Show the page `step` pages further on, or back with `backwards`, stopping at the first or last page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleSelectionChange",
-              "privacy": "private",
-              "description": "Follows the selection to the page that contains it.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleKeyDown",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ],
-              "description": "Handles keyboard navigation for the sequence of pages.\nArrowRight advances to the next page, ArrowLeft goes back.\nOnly possible in preview mode.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#takesText",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "Whether the element is a place where arrow keys move a caret or a value.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchStart",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the start of a touch event for swipe navigation.\nRecords the initial touch position and target element.\nOnly active in fullscreen mode.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#isInteractiveTarget",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "Element | null"
-                  }
-                }
-              ],
-              "description": "Determines if the given element or any of its ancestors (up to the sequence of pages container) is an interactive element.\nUsed to prevent swipe navigation when interacting with widgets or interactive elements.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#handleTouchEnd",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "TouchEvent"
-                  }
-                }
-              ],
-              "description": "Handles the end of a touch event for swipe navigation.\nDetermines the swipe direction and navigates to the next or previous page accordingly.\nIgnores swipes on interactive elements or if the swipe distance is too small.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "handleNextPageClick",
-              "privacy": "protected",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "MouseEvent | KeyboardEvent"
-                  },
-                  "description": "The triggering mouse or keyboard event."
-                },
-                {
-                  "name": "backwards",
-                  "default": "false",
-                  "description": "Whether to navigate backward (default is false)."
-                }
-              ],
-              "description": "Handles navigation to the next or previous page based on user input.\n- Shift key: jump by the total number of pages.\n- Ctrl key: jump by 10 pages.\n- Otherwise: move by one page.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "changePage",
-              "privacy": "protected",
-              "description": "Changes the active page to the specified index.\nWaits for rendering to finish, scrolls the active page into view,\nand generates a thumbnail preview.",
-              "parameters": [
-                {
-                  "description": "The index of the page to activate.",
-                  "name": "index"
-                }
-              ],
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#waitForThumbnail",
-              "privacy": "private",
-              "description": "Keep ratio snapshots in the same undo step, including a debounce replaced by a newer capture.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "onDragCommit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ],
-              "description": "Moves the dragged page to the place the drop resolved to.\nThe thumbnails and tabs stand for the authored `webwriter-page` children,\nso the commit moves the page itself and the lifted item settles at the new layout.",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#watchPendingSignalTags",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#setHighlightedWidgets",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#updateHighlightRects",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#branchAvailabilitySnapshot",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "string"
-                }
-              },
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#checkBranchConditions",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#scheduleBranchConditionCheck",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#stopConditionMonitoring",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#syncConditionMonitoring",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#showBranchPlaceholder",
-              "privacy": "private",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#view",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "PagesView"
-                }
-              },
-              "description": "The sequence of pages as seen by the strip and control components.",
               "inheritedFrom": {
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
@@ -5337,19 +1908,6 @@
               }
             },
             {
-              "name": "hide-pagination",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "deprecated": "Old compact Slides markup: `type=\"pages\"` with `hide-pagination` is read as `type=\"carousel\"`.\nUse `type=\"carousel\"` instead.",
-              "fieldName": "legacyHidePagination",
-              "inheritedFrom": {
-                "name": "WebwriterPages",
-                "module": "src/widgets/webwriter-pages.ts"
-              }
-            },
-            {
               "name": "start-page",
               "type": {
                 "text": "string"
@@ -5413,6 +1971,18 @@
                 "name": "WebwriterPages",
                 "module": "src/widgets/webwriter-pages.ts"
               }
+            }
+          ],
+          "signals": [
+            {
+              "name": "page",
+              "shape": "number",
+              "description": "Position of the page shown among the pages, from 1 to `count` (in Branches too, where it is not the\nnumber of steps taken). It changes when readers or authors move to another page."
+            },
+            {
+              "name": "count",
+              "shape": "number",
+              "description": "Number of pages."
             }
           ]
         }

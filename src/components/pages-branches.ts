@@ -30,6 +30,7 @@ export class PagesBranches extends LitElementWw {
     @property({ attribute: false }) accessor setStart!: (page: WebwriterPage) => void;
     @property({ attribute: false }) accessor addPageAt!: (point: { x: number; y: number }) => void;
     @property({ attribute: false }) accessor openPage!: (index: number) => void;
+    @property({ attribute: false }) accessor selectionChanged!: () => void;
     @state() private accessor selectedPath = "";
     @state() private accessor selectedNode: string | undefined = undefined;
     @property({ attribute: false }) accessor collapsed = false;
@@ -144,11 +145,17 @@ export class PagesBranches extends LitElementWw {
 
     #page(key: string) { return this.view.pages.find((page) => pageKey(page) === key); }
 
+    // Until the first explicit selection the graph highlights the active page.
+    get selectedPageKey() {
+        return this.selectedPath ? "" : this.selectedNode ?? pageKey(this.view.pages[this.view.activePageIndex]);
+    }
+
     focus(options?: FocusOptions) {
         this.renderRoot.querySelector<HTMLElement>("ww-scene")?.focus(options);
     }
 
-    protected updated(changed: PropertyValues<this>) {
+    protected updated(changed: PropertyValues) {
+        if (changed.has("selectedNode") || changed.has("selectedPath")) this.selectionChanged();
         if (this.collapsed) this.#cancelFit();
         else if (changed.has("pageRatio") || changed.has("collapsed")) {
             this.#fitPending = true;
@@ -341,11 +348,8 @@ export class PagesBranches extends LitElementWw {
         const key = "keys" in event.detail ? event.detail.keys[0] : event.detail.key;
         this.selectedPath = key?.startsWith("path:") ? key : "";
         const page = key && this.#page(key);
-        if (!key) this.selectedNode = "";
-        if (page) {
-            this.selectedNode = key;
-            if (event.type === "ww-activate") this.view.changePage(this.view.pages.indexOf(page));
-        }
+        this.selectedNode = page ? key : "";
+        if (page && event.type === "ww-activate") this.view.changePage(this.view.pages.indexOf(page));
     };
 
     #connect(from: string, to: string) {
@@ -438,7 +442,7 @@ export class PagesBranches extends LitElementWw {
         event.preventDefault();
         if (this.selectedPath) this.#removePath();
         else if (this.view.pages.length > 1) {
-            const page = this.selectedNode === undefined ? this.view.pages[this.view.activePageIndex] : this.#page(this.selectedNode);
+            const page = this.#page(this.selectedPageKey);
             if (page) this.view.removePage(this.view.pages.indexOf(page));
         }
     }
@@ -447,6 +451,7 @@ export class PagesBranches extends LitElementWw {
         const view = this.view;
         if (!view?.editing) return nothing;
         const page = view.pages[view.activePageIndex];
+        const selected = this.selectedPageKey;
         return html`
             <div class="graph" @pointerdown=${this.#cancelFit} @wheel=${this.#cancelFit}>
             <button type="button" class="add-node icon-button" title=${view.msg("Add page")} aria-label=${view.msg("Add page")} @click=${this.#addNode}>
@@ -481,7 +486,7 @@ export class PagesBranches extends LitElementWw {
                 }))}
                 ${repeat(view.pages, pageKey, (node, index) => {
                     const key = pageKey(node), position = this.nodePositions.get(key) ?? readNodePosition(node, index);
-                    return html`<ww-node data-ww-key=${key} x=${position.x} y=${position.y} selectable movable ?selected=${!this.selectedPath && (this.selectedNode === undefined ? node === page : this.selectedNode === key)}
+                    return html`<ww-node data-ww-key=${key} x=${position.x} y=${position.y} selectable movable ?selected=${key === selected}
                         aria-label=${this.#label(node)}>
                         <div class="node-label-overlay">${node === page ? html`<input class="node-label-input" aria-label=${view.msg("Page label")} .value=${live(node.getAttribute("label") ?? "")}
                             placeholder=${this.#label(node)} @input=${(event: InputEvent) => view.setPageLabel(node, (event.target as HTMLInputElement).value)}>`

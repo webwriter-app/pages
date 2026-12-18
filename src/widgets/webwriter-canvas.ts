@@ -1,6 +1,6 @@
 import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { LitElementWw } from "@webwriter/lit";
+import { widgetInternals, LitElementWw } from "@webwriter/lit";
 import { layoutBlockStyles } from "../components/layout-block.styles";
 import { isDocumentCanvas, mountCanvasReading, mountCanvasViewport, type CanvasViewport, type CanvasViewportContext } from "../components/mount-canvas-viewport";
 
@@ -10,11 +10,21 @@ import { isDocumentCanvas, mountCanvasReading, mountCanvasViewport, type CanvasV
  */
 @customElement("webwriter-canvas")
 export class WebwriterCanvas extends LitElementWw {
-    get editingSurface() { return this; }
+    /** Expose the canvas surface, grid and editor viewport. */
+    readonly layoutController = {
+        surface: this,
+        surfaceOptions: {
+            emptyHint: "Double click / long tap to insert text, or drop content anywhere",
+            grid: { spacing: 20, visible: "always" },
+            removeEmptyText: true,
+            resizeHeight: true,
+        } as const,
+        mountViewport: (context: CanvasViewportContext) => this.#mountViewport(context),
+    };
 
-    #internals = this.attachInternals();
-    #reader: CanvasViewport | null = null;
-    #editingViewport: CanvasViewport | null = null;
+    #internals = widgetInternals(this);
+    #readerLifetime: AbortController | null = null;
+    #editingLifetime: AbortController | null = null;
     #observer: MutationObserver | null = null;
 
     override connectedCallback() {
@@ -24,59 +34,67 @@ export class WebwriterCanvas extends LitElementWw {
             this.#observer = new MutationObserver(this.#updateReader);
             this.#observer.observe(body, { childList: true, subtree: true, characterData: true,
                 attributes: true, attributeFilter: ["role", "contenteditable"] });
+            this.#updateReader();
         }
     }
 
     override disconnectedCallback() {
         this.#observer?.disconnect();
         this.#observer = null;
-        this.#reader?.destroy();
-        this.#reader = null;
-        this.#editingViewport?.destroy();
+        this.#stopReader();
+        this.#editingLifetime?.abort();
         super.disconnectedCallback();
     }
 
     protected override updated() { this.#updateReader(); }
 
+    #stopReader() {
+        this.#readerLifetime?.abort();
+        this.#readerLifetime = null;
+    }
+
     #updateReader = () => {
-        if (this.#editingViewport || this.ownerDocument.designMode === "on" || this.editable || !isDocumentCanvas(this)
+        if (this.#editingLifetime || this.ownerDocument.designMode === "on" || this.editable || !isDocumentCanvas(this)
             || Boolean(this.ownerDocument.head.querySelector('script[data-webwriter-surface="webwriter-canvas"]'))) {
-            this.#reader?.destroy();
-            this.#reader = null;
+            this.#stopReader();
             return;
         }
         const layer = this.shadowRoot;
         const slot = layer?.querySelector<HTMLSlotElement>("slot:not([name])");
-        if (!this.#reader && slot && layer && this.ownerDocument.defaultView) {
-            this.#reader = mountCanvasReading(this, layer, slot, (name, active) => {
-                if (active) this.#internals.states.add(name);
-                else this.#internals.states.delete(name);
-            });
+        if (!this.#readerLifetime && slot && layer && this.ownerDocument.defaultView) {
+            const lifetime = new AbortController();
+            this.#readerLifetime = lifetime;
+            try {
+                mountCanvasReading(this, layer, slot, lifetime.signal, (name, active) => {
+                    if (active) this.#internals.states.add(name);
+                    else this.#internals.states.delete(name);
+                });
+            }
+            catch (error) {
+                this.#stopReader();
+                throw error;
+            }
         }
     };
 
     /** Host-managed editing and standalone reading share this widget's viewport. */
-    mountLayoutViewport(context: CanvasViewportContext): CanvasViewport | null {
-        if (!isDocumentCanvas(this)) return null;
-        this.#reader?.destroy();
-        this.#reader = null;
-        this.#editingViewport?.destroy();
-        const viewport = mountCanvasViewport(this, context);
-        const destroy = viewport.destroy.bind(viewport);
-        viewport.destroy = () => {
-            destroy();
-            if (this.#editingViewport === viewport) this.#editingViewport = null;
-        };
-        return this.#editingViewport = viewport;
-    }
-
-    get surfaceOptions() {
-        return {
-            emptyHint: "Double click / long tap to insert text, or drop content anywhere",
-            grid: { spacing: 20, visible: "always" },
-            removeEmptyText: true,
-            resizeHeight: true,
-        } as const;
+    #mountViewport(context: CanvasViewportContext): CanvasViewport | null {
+        if (context.signal.aborted || !isDocumentCanvas(this)) return null;
+        this.#stopReader();
+        this.#editingLifetime?.abort();
+        const lifetime = new AbortController();
+        const signal = AbortSignal.any([context.signal, lifetime.signal]);
+        this.#editingLifetime = lifetime;
+        signal.addEventListener("abort", () => {
+            if (this.#editingLifetime === lifetime) this.#editingLifetime = null;
+        }, { once: true });
+        try {
+            return mountCanvasViewport(this, { ...context, signal });
+        }
+        catch (error) {
+            lifetime.abort();
+            throw error;
+        }
     }
 
     static styles = css`

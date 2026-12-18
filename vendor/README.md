@@ -1,13 +1,11 @@
 # Pages build dependencies
 
-Pages builds with the published `@webwriter/widget` 1.6.0 SDK, which includes
-obstacle-avoiding routes and rewiring for the branching editor. The SDK is a build
-dependency and is bundled together with the Lit adapter so Pages can use these
-features in documents with an older shared SDK. The build checks its output for
-unexpected shared SDK or adapter imports.
+Pages uses `@webwriter/build` 2 and bundles `@webwriter/widget` 2 with
+`@webwriter/lit` 4. The branching editor uses the SDK’s routing and
+rewiring support. The build checks that neither the SDK nor the adapter
+is left as a shared import.
 
-## Build tool snapshot
-
-`webwriter-build-f0a93df1.tgz` packages `@webwriter/build` from
-`webwriter-app/webwriter` commit `f0a93df1`. It handles `.icon.svg` exports
-as assets. The published 1.15.0 build still treats them as scripts.
+The historical build archive in this folder predates support for
+`.icon.svg` assets in the published build tool. The current build
+resolves all three packages from npm and excludes that archive from
+the distribution.

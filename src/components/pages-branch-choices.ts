@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import arrowRight from "@tabler/icons/outline/arrow-right.svg";
+import pencilIcon from "@tabler/icons/outline/pencil.svg";
+import arrowLeft from "@tabler/icons/outline/arrow-left.svg";
 import plusIcon from "@tabler/icons/outline/plus.svg";
 import removeIcon from "@tabler/icons/outline/x.svg";
 import trashIcon from "@tabler/icons/outline/trash.svg";
@@ -47,8 +48,9 @@ function fallbackPopup(event: MouseEvent, id: string, prepare: (popup: HTMLDialo
 /** The bottom pane is the common interface for reading and editing page choices. */
 export function renderBranchChoices(
     view: PagesView,
+    pageIndex: number,
     setBranches: (page: WebwriterPage, branches: PageBranch[], draft?: { target: string; result: ConditionsDraftResult }) => void,
-    follow: (target: string) => void,
+    follow: (target: string, backlink?: boolean) => void,
     graphExpanded: boolean,
     toggleGraph: () => void,
     addPageChoice: (source: WebwriterPage, label: string, draft?: ConditionsDraftResult) => void,
@@ -56,11 +58,14 @@ export function renderBranchChoices(
     onPendingTags?: (tags: string[]) => void,
     onHighlightChange?: (elements: Element[]) => void,
 ) {
-    const page = view.pages[view.activePageIndex];
+    const page = view.pages[pageIndex];
     const host = page?.parentElement;
     const signalRoot = host ? signalRootFor(host) : undefined;
     const label = (target: WebwriterPage) => target.getAttribute("label") || `${view.msg("Page")} ${view.pages.indexOf(target) + 1}`;
     const branches = (page ? readBranches(page) : []).filter((branch, index, all) => all.findIndex((entry) => entry.target === branch.target) === index);
+    const key = pageKey(page);
+    const sources = view.editing && key ? view.pages.filter((source) =>
+        source !== page && readBranches(source).some((branch) => branch.target === key)) : [];
     const destinations = (current?: string) => view.pages.filter((target) => target !== page &&
         (pageKey(target) === current || !readBranches(page).some((branch) => branch.target === pageKey(target))));
     const addId = `choice-add-${pageKey(page)}`;
@@ -160,7 +165,15 @@ export function renderBranchChoices(
     const toggleLabel = graphExpanded ? view.msg("Collapse graph") : view.msg("Expand graph");
     const pendingTags: string[] = [];
     const content = html`<aside class="branch-controls ${view.editing && graphExpanded ? "graph-expanded" : ""}" part="branch-controls" contenteditable="false">
-        <nav class="branch-choices" aria-label=${view.msg("Page choices")}>
+        <nav class="branch-choices" ?data-editing=${view.editing} aria-label=${view.msg("Page choices")}>
+            ${sources.length ? html`<div class="branch-backlinks">
+                ${repeat(sources, pageKey, (source) => {
+                    const target = pageKey(source);
+                    const goTo = `${view.msg("Go to page")}: ${label(source)}`;
+                    return html`<button type="button" class="branch-backlink" title=${goTo} aria-label=${goTo}
+                        @click=${() => follow(target, true)}><sl-icon src=${arrowLeft} aria-hidden="true"></sl-icon>${label(source)}</button>`;
+                })}
+            </div>` : nothing}
             ${repeat(branches, (branch) => branch.target, (branch) => {
                 const target = view.pages.find((target) => pageKey(target) === branch.target);
                 const summary = signalRoot ? formatConditionSummary(branch, signalRoot, locale) : "";
@@ -181,24 +194,23 @@ export function renderBranchChoices(
                 const goTo = target ? `${view.msg("Go to page")}: ${label(target)}` : view.msg("Missing page");
                 const hasConditions = readBranchConditions(branch).length > 0;
                 const editTitle = summary ? `${view.msg("Edit choice")} (${summary})` : view.msg("Edit choice");
+                const text = branch.label || (target ? label(target) : view.msg("Missing page"));
                 return html`<div class="branch-choice-wrap">
-                    <button type="button" class="branch-choice" popovertarget=${id} aria-haspopup="dialog" title=${editTitle}
-                        ?data-conditional=${hasConditions}
-                        @click=${(event: MouseEvent) => fallbackPopup(event, id, editor.prepare, editor.syncHighlights)}>${branch.label || (target ? label(target) : view.msg("Missing page"))}</button>
-                    <button type="button" class="choice-goto" ?disabled=${!target} title=${goTo} aria-label=${goTo}
-                        @click=${(event: MouseEvent) => {
-                            const root = (event.currentTarget as HTMLElement).getRootNode() as ShadowRoot;
-                            const dialog = root.getElementById(id) as HTMLDialogElement;
-                            if (dialog) closePopup(dialog, event.currentTarget as HTMLButtonElement);
-                            follow(branch.target);
-                        }}><sl-icon src=${arrowRight} aria-hidden="true"></sl-icon></button>
+                    <button type="button" class="branch-choice" ?disabled=${!target} title=${goTo}
+                        ?data-conditional=${hasConditions} @click=${() => follow(branch.target)}>${text}</button>
+                    <button type="button" class="choice-edit" popovertarget=${id} aria-haspopup="dialog"
+                        title=${editTitle} aria-label=${`${view.msg("Edit choice")}: ${text}`}
+                        @click=${(event: MouseEvent) => fallbackPopup(event, id, editor.prepare, editor.syncHighlights)}>
+                        <sl-icon src=${pencilIcon} aria-hidden="true"></sl-icon>
+                    </button>
                     ${editor.content}
                 </div>`;
             })}
-            ${addition ? html`<button type="button" class="add-choice" popovertarget=${addId} aria-haspopup="dialog" title=${view.msg("Add choice")} aria-label=${view.msg("Add choice")}
-                @click=${(event: MouseEvent) => fallbackPopup(event, addId, addition.prepare, addition.syncHighlights)}><sl-icon src=${plusIcon} aria-hidden="true"></sl-icon></button>
+            ${addition ? html`
                 ${view.pages.some((candidate) => readBranches(candidate).length) ? nothing
                     : html`<span class="choice-placeholder">${view.msg("Add choices")}</span>`}
+                <button type="button" class="add-choice" popovertarget=${addId} aria-haspopup="dialog" title=${view.msg("Add choice")} aria-label=${view.msg("Add choice")}
+                    @click=${(event: MouseEvent) => fallbackPopup(event, addId, addition.prepare, addition.syncHighlights)}><sl-icon src=${plusIcon} aria-hidden="true"></sl-icon></button>
                 ${addition.content}` : nothing}
         </nav>
         <div class="branch-tools">

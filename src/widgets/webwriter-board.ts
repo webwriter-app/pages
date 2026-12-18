@@ -1,6 +1,6 @@
 import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { LitElementWw } from "@webwriter/lit";
+import { widgetInternals, LitElementWw } from "@webwriter/lit";
 import { localizer } from "@webwriter/lit/localize";
 import { sourceLocale, targetLocales } from "../../localization/generated/locale-codes.js";
 import { boardEditing } from "../components/board-editing";
@@ -14,9 +14,9 @@ import { layoutBlockStyles } from "../components/layout-block.styles";
  */
 @customElement("webwriter-board")
 export class WebwriterBoard extends LitElementWw {
-    #internals = this.attachInternals();
+    #internals = widgetInternals(this);
     #stopPrint: (() => void) | null = null;
-    #editing: ReturnType<typeof boardEditing> | null = null;
+    #controller: { structuralEditing: ReturnType<typeof boardEditing> } | null = null;
     localize = localizer(this, {
         sourceLocale,
         targetLocales,
@@ -24,21 +24,23 @@ export class WebwriterBoard extends LitElementWw {
         drawer: true,
     });
 
-    get selectionStates() { return this.#internals.states; }
+    get editorStates() { return this.#internals.states; }
 
     /** Supplies structural commands and editing scopes to WebWriter. */
-    get structuralEditing() { return this.#editing ??= boardEditing(this, source => this.localize.msg(source)); }
+    get layoutController() {
+        return this.#controller ??= { structuralEditing: boardEditing(this, this.localize.msg) };
+    }
 
     connectedCallback() {
         super.connectedCallback();
-        this.selectionStates.add("ww-structured-layout");
+        this.editorStates.add("ww-structured-layout");
         this.#stopPrint ??= observeBoardPrint(this);
     }
 
     disconnectedCallback() {
         this.#stopPrint?.();
         this.#stopPrint = null;
-        this.#editing = null;
+        this.#controller = null;
         super.disconnectedCallback();
     }
 

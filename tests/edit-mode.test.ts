@@ -1,4 +1,5 @@
 /// <reference types="mocha" />
+import { widgetControls } from "@webwriter/widget/widget-options";
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
@@ -44,6 +45,32 @@ it("projects board columns and groups without replacing authored cards", async f
   }
 });
 
+it("keeps the Board layout state when editor controls and thumbnail states change", async function () {
+  const board = new WebwriterBoard();
+  document.body.append(board);
+  try {
+    await board.updateComplete;
+    const html = board.outerHTML;
+    const controls = () => getComputedStyle(board, "::after").content;
+    const states = board.editorStates;
+    assert.isTrue(board.matches(":state(ww-structured-layout)"));
+    assert.equal(controls(), "none");
+    states.add("ww-structural-controls");
+    assert.equal(controls(), '""');
+    states.delete("ww-structural-controls");
+    assert.equal(controls(), "none");
+    const copy = board.cloneNode(true) as WebwriterBoard;
+    copy.editorStates.add("ww-miniature");
+    assert.isTrue(copy.matches(":state(ww-miniature)"));
+    assert.isFalse(states.has("ww-miniature"));
+    assert.isTrue(states.has("ww-structured-layout"));
+    assert.equal(board.outerHTML, html);
+    assert.equal(copy.outerHTML, html);
+  } finally {
+    board.remove();
+  }
+});
+
 it("frames Board and Canvas blocks and keeps the Canvas grid when idle", async function () {
   const theme = document.createElement("style");
   theme.textContent = "webwriter-canvas { background-repeat: no-repeat }";
@@ -83,7 +110,7 @@ it("edits Board structure through its package contract without a host class", as
   document.body.append(board);
   try {
     await board.updateComplete;
-    const editing = board.structuralEditing;
+    const editing = board.layoutController.structuralEditing;
     const column = board.firstElementChild as HTMLElement;
     const context = (target: Node) => ({ target, range: null, atBoundary: () => false, canEditRange: () => false, allows: () => true });
     const add = editing.actions(context(column)).find(action => action.id === "add-card")!;
@@ -97,6 +124,11 @@ it("edits Board structure through its package contract without a host class", as
     assert.equal(column.parentElement, groupHeading.parentElement);
     assert.equal(editing.scope(paragraph.firstChild), card);
     assert.equal(editing.presentation?.(card)?.name, "Card 1");
+    assert.isNull(editing.inputAction?.(new KeyboardEvent("keydown", {key: "Enter", ctrlKey: true, isComposing: true}), context(card)));
+    board.lang = "de";
+    await until(() => editing.label === "Pinnwandaktionen", "the board controller follows the document language");
+    assert.equal(editing.presentation?.(card)?.name, "Karte 1");
+    assert.equal(editing.actions(context(column)).find(action => action.id === "add-card")?.label, "Karte hinzufügen");
     assert.equal(editing.allowsChildren?.(board, Array.from(board.childNodes), true), true);
     assert.equal(editing.allowsChildren?.(board, [document.createElement("p")], true), false);
     const ungroup = editing.actions(context(column)).find(action => action.id === "group-none")!;
@@ -129,10 +161,13 @@ it("uses the same widget for full-page editing and standalone reading", async ()
     const authored = canvas.innerHTML;
     assert.isNull(shadow.querySelector('[part="canvas-controls"]'), "the reader does not run in design mode");
     const originalStyles = slot.getAttribute("style");
+    const initialSheets = shadow.adoptedStyleSheets.length;
     let mutations = 0;
-    const viewport = canvas.mountLayoutViewport({
-      cameraSlot: slot, layer: shadow, addControl: el => shadow.append(el),
-      onChange: () => {}, toggleHand: () => {}, setPanning: () => {}, translate: source => source,
+    let panning = false;
+    const lifetime = new AbortController();
+    const viewport = canvas.layoutController.mountViewport({
+      signal: lifetime.signal, cameraSlot: slot, layer: shadow, addControl: el => shadow.append(el),
+      onChange: () => {}, toggleHand: () => {}, setPanning: active => { panning = active; }, translate: source => source,
       localize: (_element, apply) => apply(), isAuthoredMutation: () => true,
       edit: {
         allows: () => true,
@@ -145,7 +180,7 @@ it("uses the same widget for full-page editing and standalone reading", async ()
     assert.equal(viewport.zoom, 1);
     const oldOrigin = viewport.clientPoint(200, 200);
     const wheel = new WheelEvent("wheel", {ctrlKey: true, clientX: 200, clientY: 200, deltaY: -120, cancelable: true});
-    assert.isTrue(viewport.wheel(wheel));
+    assert.isTrue(viewport.handleEvent(wheel));
     assert.isAbove(viewport.zoom, 1);
     const nextOrigin = viewport.clientPoint(200, 200);
     assert.closeTo(nextOrigin.x, oldOrigin.x, .1);
@@ -157,9 +192,25 @@ it("uses the same widget for full-page editing and standalone reading", async ()
     assert.isTrue(viewport.runViewAction("delete-starting-view"));
     assert.equal(canvas.innerHTML, authored);
     assert.strictEqual(canvas.firstElementChild, paragraph);
-    viewport.destroy();
+    window.dispatchEvent(new Event("beforeprint"));
+    assert.isAbove(shadow.adoptedStyleSheets.length, initialSheets);
+    const pointerDown = new PointerEvent("pointerdown", {button: 1, buttons: 4, pointerId: 7, cancelable: true});
+    viewport.handleEvent(pointerDown, {allowStart: false});
+    assert.isFalse(pointerDown.defaultPrevented);
+    viewport.handleEvent(pointerDown);
+    assert.isTrue(pointerDown.defaultPrevented);
+    assert.isTrue(panning);
+    viewport.handleEvent(new PointerEvent("pointercancel", {pointerId: 7}));
+    assert.isFalse(panning);
+    viewport.handleEvent(new PointerEvent("pointerdown", {button: 1, buttons: 4, pointerId: 8, cancelable: true}));
+    assert.isTrue(panning);
+    lifetime.abort();
+    assert.isFalse(viewport.active);
+    assert.isFalse(panning);
+    assert.isFalse(viewport.handleEvent(new WheelEvent("wheel", {ctrlKey: true, deltaY: -120, cancelable: true})));
     assert.equal(slot.getAttribute("style"), originalStyles);
     assert.isNull(shadow.querySelector('[part="canvas-controls"]'));
+    assert.equal(shadow.adoptedStyleSheets.length, initialSheets);
 
     document.designMode = "off";
     canvas.requestUpdate();
@@ -169,6 +220,13 @@ it("uses the same widget for full-page editing and standalone reading", async ()
     assert.exists(shadow.querySelector('[name="minimap-toggle"]'));
     assert.isTrue(canvas.matches(":state(ww-viewport-reading)"));
     assert.equal(getComputedStyle(document.documentElement).overflow, "clip");
+    canvas.remove();
+    assert.isFalse(canvas.matches(":state(ww-viewport-reading)"));
+    assert.equal(slot.getAttribute("style"), originalStyles);
+    document.body.append(canvas);
+    await frame(2);
+    assert.isTrue(canvas.matches(":state(ww-viewport-reading)"));
+    assert.lengthOf(shadow.querySelectorAll('[part="canvas-controls"]'), 1);
     const other = document.createElement("p");
     other.textContent = "The canvas is back in a document.";
     document.body.append(other);
@@ -190,7 +248,9 @@ it("projects authored items directly on the full-page canvas", async function ()
   document.body.append(canvas);
   try {
     await canvas.updateComplete;
-    assert.equal(canvas.editingSurface, canvas);
+    assert.equal(canvas.layoutController.surface, canvas);
+    assert.deepEqual(canvas.layoutController.surfaceOptions.grid, { spacing: 20, visible: "always" });
+    assert.isTrue(canvas.layoutController.surfaceOptions.resizeHeight);
     assert.deepEqual(canvas.shadowRoot!.querySelector("slot")!.assignedElements(), [item]);
     assert.equal(getComputedStyle(item).position, "absolute");
     assert.equal(getComputedStyle(canvas).overflow, "visible");
@@ -215,6 +275,7 @@ describe("<webwriter-pages> in edit mode", function () {
   it("removes the frame only on full-page Pages and Branching Scenario", async function () {
     for (const snippet of [`<webwriter-pages>${pages(1)}</webwriter-pages>`, branchingSnippet]) {
       const widget = await mount(snippet);
+      assert.equal(getComputedStyle(widget.activePage).getPropertyValue("--ww-hover-outline").trim(), "none");
       widget.style.setProperty("--sl-panel-border-width", "1px");
       widget.style.setProperty("--sl-panel-border-color", "gray");
       widget.style.setProperty("--sl-border-radius-medium", "6px");
@@ -241,13 +302,13 @@ describe("<webwriter-pages> in edit mode", function () {
     const widget = await mount(`<webwriter-pages role="document" contenteditable="">${pages(1)}</webwriter-pages>`);
     widget.style.height = "600px";
     await frame(2);
-    assert.equal(widget.layoutState?.defaultChild, widget.firstElementChild);
-    assert.isNull(widget.editingSurface);
+    assert.equal(widget.layoutController.state?.defaultChild, widget.firstElementChild);
+    assert.isNull(widget.layoutController.surface);
     assert.isAbove(widget.activePage.offsetHeight, 500);
     widget.type = "branches";
     await frame(2);
-    assert.deepEqual(widget.layoutState, { variant: "branches" });
-    assert.isNull(widget.editingSurface);
+    assert.deepEqual(widget.layoutController.state, { variant: "branches" });
+    assert.isNull(widget.layoutController.surface);
     assert.isAbove(widget.activePage.offsetHeight, 500);
   });
 
@@ -259,20 +320,20 @@ describe("<webwriter-pages> in edit mode", function () {
     assert.equal(first.offsetWidth, 640, "embedded deck keeps its natural width");
     widget.setAttribute("role", "document");
     await frame(2);
-    assert.deepEqual(widget.layoutState, { defaultAttributes: ["type"], surfaceDefaultAttributes: ["thumbnail"] });
-    assert.equal(widget.editingSurface, first);
+    assert.deepEqual(widget.layoutController.state, { defaultAttributes: ["type"], surfaceDefaultAttributes: ["thumbnail"] });
+    assert.equal(widget.layoutController.surface, first);
     assert.equal(getComputedStyle(first).position, "relative");
     assert.closeTo(first.offsetWidth, 1280, 2, "full-page slide uses stable logical coordinates");
     items<HTMLButtonElement>(widget, "button.page-select")[1].click();
     await frame(2);
-    assert.equal(widget.editingSurface, widget.children[1]);
+    assert.equal(widget.layoutController.surface, widget.children[1]);
     widget.setAttribute("hide-pagination", "");
-    assert.strictEqual(widget.layoutState, null, "legacy compact slides use Carousel");
-    assert.isNull(widget.editingSurface);
+    assert.strictEqual(widget.layoutController.state, null, "legacy compact slides use Carousel");
+    assert.isNull(widget.layoutController.surface);
     widget.type = "tabs";
     await frame(2);
-    assert.isNotNull(widget.layoutState);
-    assert.isNull(widget.editingSurface);
+    assert.isNotNull(widget.layoutController.state);
+    assert.isNull(widget.layoutController.surface);
     assert.closeTo(widget.activePage.offsetWidth, 640, 2);
   });
 
@@ -290,31 +351,31 @@ describe("<webwriter-pages> in edit mode", function () {
     assert.closeTo(item.getBoundingClientRect().left - bounds.left, bounds.width / 4, 2);
     slides.addPage();
     await frame(2);
-    assert.equal(slides.editingSurface, slides.lastElementChild);
+    assert.equal(slides.layoutController.surface, slides.lastElementChild);
     assert.isFalse(slides.activePage.hasChildNodes());
     const tabs = await mount(`<webwriter-pages>${pages(1)}</webwriter-pages>`);
-    assert.isNull(tabs.editingSurface);
+    assert.isNull(tabs.layoutController.surface);
   });
 
   it("inserts a dedicated Slides widget with one editable page and no view selector", async function () {
     const widget = await mount(slidesSnippet);
     assert.equal(widget.localName, "webwriter-slides");
-    assert.deepEqual(Object.keys(widget.options), ["completionIndicators"]);
+    assert.deepEqual(Object.keys(widgetControls(widget).fields), ["completionIndicators"]);
     assert.equal(widget.childElementCount, 1);
-    assert.equal(widget.editingSurface, widget.firstElementChild);
+    assert.equal(widget.layoutController.surface, widget.firstElementChild);
     assert.isFalse(widget.hasAttribute("type"));
-    assert.deepEqual(widget.layoutState?.defaultAttributes, []);
+    assert.deepEqual(widget.layoutController.state?.defaultAttributes, []);
     widget.setAttribute("role", "document");
     await frame(3);
     assert.closeTo(widget.getBoundingClientRect().height, window.innerHeight, 1, "full-page height without editor CSS");
     assert.isAbove(widget.firstElementChild!.getBoundingClientRect().width, 1);
     widget.addPage();
     await frame(2);
-    assert.equal(widget.editingSurface, widget.lastElementChild);
+    assert.equal(widget.layoutController.surface, widget.lastElementChild);
     assert.isFalse(widget.activePage.hasChildNodes(), "new full-page slides have no placeholder paragraph");
     items<HTMLButtonElement>(widget, "button.page-select")[0].click();
     await frame(2);
-    assert.equal(widget.editingSurface, widget.firstElementChild);
+    assert.equal(widget.layoutController.surface, widget.firstElementChild);
     const tabs = await mount(`<webwriter-pages>${pages(1)}</webwriter-pages>`);
     const view = tabs.options.type;
     assert.isTrue(view.type === "select" && !view.options?.some(choice => choice.value === "pages" || choice.value === "branches"));
@@ -353,6 +414,7 @@ describe("<webwriter-pages> in edit mode", function () {
     const thumb = items(widget, ".page-thumb")[0];
     for (const [width, height, ratio, side] of [
       [300, 560, 16 / 9, false], [720, 880, 4 / 3, false], [960, 400, 16 / 9, true],
+      [960, 630, 16 / 9, false], [1600, 440, 16 / 9, true],
       [960, 757, 16 / 9, false], [960, 757, 9 / 16, true], [2100, 1060, 16 / 9, false],
     ] as const) {
       widget.parentElement!.style.width = `${width}px`;
@@ -367,11 +429,37 @@ describe("<webwriter-pages> in edit mode", function () {
       assert.closeTo(slide.width / slide.height, ratio, 0.01, size);
       assert.closeTo(preview.width / preview.height, ratio, 0.02, size);
       assert.closeTo(page.offsetWidth, 1280, 2, "logical canvas width");
-      assert.isAtMost(slide.top - host.top, 17, "top gutter only");
+      const centerLeft = host.left + (host.width - slide.width) / 2;
+      const centerTop = host.top + (host.height - slide.height) / 2;
+      assert.closeTo(slide.left, side ? Math.max(centerLeft, host.left + strip.width + 16) : centerLeft, 1, size);
+      assert.closeTo(slide.top, side ? centerTop : Math.min(centerTop, host.bottom - strip.height - slide.height - 16), 1, size);
+      assert.isAtMost(strip.bottom, host.bottom + 1, size);
       assert.isAtMost(slide.right, host.right);
       assert.isTrue(side ? strip.right < slide.left : strip.top > slide.bottom, size);
       assert.isAtMost(widget.scrollHeight, widget.clientHeight + 1, size);
       assert.isAtMost(widget.scrollWidth, widget.clientWidth + 1, size);
+    }
+  });
+
+  it("grows full-page Slides previews and their pane up to a limit on either axis", async function () {
+    const widget = await mount(`<webwriter-slides role="document" contenteditable="">${pages(4)}</webwriter-slides>`);
+    const pane = items(widget, '[part="actions"]')[0];
+    const thumb = items(widget, ".page-thumb")[0];
+    for (const axis of ["height", "width"] as const) {
+      const sizes = axis === "height" ? [512, 680, 860, 1050] : [800, 1040, 1440, 1900];
+      const measurements = [];
+      for (const size of sizes) {
+        widget.parentElement!.style.width = (axis === "width" ? size : 640) + "px";
+        widget.style.height = (axis === "height" ? size : 340) + "px";
+        await frame(3);
+        measurements.push([thumb.getBoundingClientRect()[axis], pane.getBoundingClientRect()[axis]]);
+      }
+      for (const [index, name] of ["thumbnail", "pane"].entries()) {
+        const [small, medium, large, capped] = measurements.map(rect => rect[index]);
+        assert.isBelow(small, medium, name + " " + axis);
+        assert.isBelow(medium, large, name + " " + axis);
+        assert.closeTo(large, capped, 1, name + " " + axis);
+      }
     }
   });
 
@@ -394,7 +482,7 @@ describe("<webwriter-pages> in edit mode", function () {
       widget.parentElement!.style.width = "720px";
       await frame(2);
       assert.isFalse(widget.hasAttribute("page-aspect-ratio"));
-      assert.isTrue(widget.actions.resetPageAspectRatio.disabled);
+      assert.isTrue(widget.options.resetPageAspectRatio.disabled);
       let rect = stage(widget).getBoundingClientRect();
       assert.closeTo(rect.width / rect.height, 16 / 9, 0.001);
       widget.orientation = "portrait";
@@ -405,7 +493,7 @@ describe("<webwriter-pages> in edit mode", function () {
       await widget.updateComplete;
       rect = stage(widget).getBoundingClientRect();
       assert.closeTo(rect.width / rect.height, 1.25, 0.001);
-      assert.isFalse(widget.actions.resetPageAspectRatio.disabled);
+      assert.isFalse(widget.options.resetPageAspectRatio.disabled);
       assert.isFalse(widget.hasAttribute("style"), "no authored sizing styles");
       assert.equal(items<HTMLElement>(widget, ".pages-layout")[0].style.getPropertyValue("--_page-ratio"), "1.25");
       for (const [value, expected] of [["0.1", 0.5], ["5", 3], ["invalid", 9 / 16]] as const) {
@@ -416,7 +504,7 @@ describe("<webwriter-pages> in edit mode", function () {
       }
       await widget.resetPageAspectRatio();
       assert.isFalse(widget.hasAttribute("page-aspect-ratio"));
-      assert.isTrue(widget.actions.resetPageAspectRatio.disabled);
+      assert.isTrue(widget.options.resetPageAspectRatio.disabled);
     });
 
     it("previews a seam drag without an attribute and saves its ratio in one transaction", async function () {
@@ -437,7 +525,7 @@ describe("<webwriter-pages> in edit mode", function () {
       assert.equal(widget.pageAspectRatio, expected);
       assert.equal(widget.getAttribute("page-aspect-ratio"), String(expected));
       await until(() => recorder.log.length === 2, "ratio capture closes its transaction");
-      assert.deepEqual(recorder.stop(), ["transactionstart", "transactionend"]);
+      assert.deepEqual(recorder.stop(), ["start", "end"]);
       assert.isFalse(handle.hasAttribute("data-resizing"));
     });
 
@@ -539,7 +627,7 @@ describe("<webwriter-pages> in edit mode", function () {
       await until(() => !transactionOpen(widget), "keyboard capture finished");
       const recorder = steps(widget);
       await widget.resetPageAspectRatio();
-      assert.deepEqual(recorder.stop(), ["transactionstart", "transactionend"]);
+      assert.deepEqual(recorder.stop(), ["start", "end"]);
       assert.isFalse(widget.hasAttribute("page-aspect-ratio"));
       const rect = stage(widget).getBoundingClientRect();
       assert.closeTo(rect.width / rect.height, 9 / 16, 0.001);
@@ -815,7 +903,7 @@ describe("<webwriter-pages> in edit mode", function () {
       await widget.updateComplete;
       await frame(2);
       assert.isNull(widget.shadowRoot!.querySelector(".duplicate-btn"), "duplicate is an action only");
-      assert.property(widget.actions, "duplicateActivePage", "duplicate action remains available");
+      assert.property(widget.options, "duplicateActivePage", "duplicate action remains available");
       const card = items(widget, type === "tabs" ? ".page-tab.active" : ".page-thumb.active")[0];
       const remove = card.querySelector<HTMLElement>(".remove-btn")!;
       await until(() => remove.shadowRoot?.querySelector('[part="base"]'), "action button ready");
@@ -947,7 +1035,7 @@ describe("<webwriter-pages> in edit mode", function () {
     await widget.updateComplete;
     await frame(2);
     assert.equal(widget.children[0].getAttribute("label"), "An introduction to the topic");
-    assert.deepEqual(recorder.stop(), ["transactionstart", "transactionend"], "label edit is one undo step");
+    assert.deepEqual(recorder.stop(), ["start", "end"], "label edit is one undo step");
     assert.isAbove(field.getBoundingClientRect().width, short, "field grows with its label");
     widget.children[0].setAttribute("label", "Remote label");
     await until(() => field.value === "Remote label", "external attribute updates focused input");
@@ -1095,7 +1183,7 @@ describe("<webwriter-pages> in edit mode", function () {
       assert.isTrue(lifted, "item was lifted");
       assert.equal(widget.activePageIndex, 2, "active index follows the moved page");
       await until(() => (widget.children[2] as any).active === true, "active attribute");
-      assert.deepEqual(recorder.stop(), ["transactionstart", "dragcommit", "transactionend"], "one transaction");
+      assert.deepEqual(recorder.stop(), ["start", "dragcommit", "end"], "one transaction");
       assert.isNull(widget.shadowRoot!.querySelector("[data-ww-dragging]"), "no drag state left");
       assert.deepEqual([...widget.querySelectorAll("webwriter-page")].map(page => page.getAttributeNames().filter(name => name.startsWith("data-ww")).length), [0, 0, 0, 0], "nothing written to pages");
     });
@@ -1156,13 +1244,13 @@ describe("<webwriter-pages> in edit mode", function () {
       return recorder.stop();
     };
     const click = (selector: string) => () => widget.shadowRoot!.querySelector<HTMLElement>(selector)!.click();
-    assert.deepEqual(await run(click(".add-page")), ["transactionstart", "transactionend"], "add");
+    assert.deepEqual(await run(click(".add-page")), ["start", "end"], "add");
     assert.equal(widget.querySelectorAll("webwriter-page").length, 3);
-    assert.deepEqual(await run(() => widget.duplicatePage(widget.activePageIndex)), ["transactionstart", "transactionend"], "duplicate");
+    assert.deepEqual(await run(() => widget.duplicatePage(widget.activePageIndex)), ["start", "end"], "duplicate");
     assert.equal(widget.querySelectorAll("webwriter-page").length, 4);
-    assert.deepEqual(await run(click(".remove-btn")), ["transactionstart", "transactionend"], "remove");
+    assert.deepEqual(await run(click(".remove-btn")), ["start", "end"], "remove");
     assert.equal(widget.querySelectorAll("webwriter-page").length, 3);
-    assert.deepEqual(await run(() => widget.duplicateActivePage()), ["transactionstart", "transactionend"], "action");
+    assert.deepEqual(await run(() => widget.duplicateActivePage()), ["start", "end"], "action");
   });
 });
 
