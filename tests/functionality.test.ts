@@ -1,9 +1,10 @@
 /// <reference types="mocha" />
+import { widgetControls } from "@webwriter/widget/widget-options";
 import "mocha/mocha.js";
 import { assert } from "chai";
 import {getMochaConfig} from "@webwriter/build/test"
 import "../src/widgets/webwriter-page";
-import type { SelectOptionDeclaration } from "@webwriter/widget";
+import type { ActionDeclaration, SelectOptionDeclaration } from "@webwriter/widget";
 import { frame, mount, unmountAll, until } from "./helpers"
 import type { WebwriterPages } from "../src/widgets/webwriter-pages";
 import "../src/widgets/webwriter-pages";
@@ -143,27 +144,32 @@ describe("<webwriter-pages>", function () {
     try {
       await waitForView(german, "Folien")
       assert.equal(view(english), "Slides")
-      assert.deepEqual(Object.keys(german.options!), ["type", "completionIndicators"]);
-      assert.equal((english.options!.type as SelectOptionDeclaration).control, "select");
+      assert.deepEqual(Object.keys(widgetControls(german).fields), ["type", "completionIndicators"]);
+      assert.equal(english.options!.type.type, "select");
       assert.equal(german.options!.completionIndicators.label, "Abschlussanzeigen anzeigen");
       const choices = (widget: WebwriterPages) => (widget.options!.type as SelectOptionDeclaration).options!;
       assert.deepEqual(choices(english).map(({ value, label }) => [value, label]), [
-        ["tabs", "Tabs"], ["pages", "Slides"], ["carousel", "Carousel"], ["branches", "Branches"],
+        ["tabs", "Tabs"], ["pages", "Slides"], ["carousel", "Carousel"],
       ]);
+      english.type = "branches";
+      assert.deepEqual(choices(english).map(({ value, label }) => [value, label]), [
+        ["tabs", "Tabs"], ["carousel", "Carousel"], ["branches", "Branches"],
+      ]);
+      english.type = "pages";
       assert.equal(choices(german).find(({ value }) => value === "carousel")?.label, "Karussell");
-      const pageActions = (widget: WebwriterPages) => Object.entries(widget.actions).filter(([name]) => ["addPage", "removeActivePage", "duplicateActivePage"].includes(name)).map(([, action]) => action)
+      const pageActions = (widget: WebwriterPages) => Object.entries(widgetControls(widget).buttons as Record<string, ActionDeclaration>).filter(([name]) => ["addPage", "removeActivePage", "duplicateActivePage"].includes(name)).map(([, action]) => action)
       const labels = (widget: WebwriterPages) => pageActions(widget).map(action => action.label)
       assert.deepEqual(labels(english), ["Add", "Remove", "Duplicate"])
       assert.deepEqual(labels(german), ["Hinzufügen", "Entfernen", "Duplizieren"])
-      assert.deepEqual(Object.keys(english.optionGroups ?? {}), [], "options have no enclosing group")
-      assert.isUndefined(english.options!.type.group, "View appears directly in the drawer")
-      assert.isTrue(Object.values(english.actions).every(action => action.group === undefined), "page actions appear directly in the drawer")
+      assert.deepEqual(Object.keys(widgetControls(english).groups), [], "options have no enclosing group")
+      assert.property(english.options, "type", "View appears directly in the drawer")
+      assert.isTrue(Object.keys(widgetControls(english).buttons).every(name => Object.hasOwn(english.options, name)), "page actions appear directly in the drawer")
       assert.isTrue(pageActions(english).every(action => action.buttonGroup === "pages"), "page actions share one button group")
       assert.deepEqual(pageActions(english).map(action => action.icon), ["Plus", "Delete", "Copy"], "all page actions have supported icons")
-      assert.equal(english.actions.resetPageAspectRatio.label, "Reset aspect ratio")
-      assert.equal(german.actions.resetPageAspectRatio.label, "Seitenverhältnis zurücksetzen")
-      assert.equal(english.actions.resetPageAspectRatio.icon, "Restore")
-      assert.equal(english.actions.resetPageAspectRatio.buttonGroup, "pages", "reset joins the page action group")
+      assert.equal((english.options.resetPageAspectRatio as ActionDeclaration).label, "Reset aspect ratio")
+      assert.equal((german.options.resetPageAspectRatio as ActionDeclaration).label, "Seitenverhältnis zurücksetzen")
+      assert.equal((english.options.resetPageAspectRatio as ActionDeclaration).icon, "Restore")
+      assert.equal((english.options.resetPageAspectRatio as ActionDeclaration).buttonGroup, "pages", "reset joins the page action group")
       const tooltips = (widget: WebwriterPages) => Array.from(widget.shadowRoot!.querySelectorAll("[title]"), control => control.getAttribute("title"))
       assert.include(tooltips(english), "Remove page")
       assert.include(tooltips(german), "Seite entfernen")
@@ -232,8 +238,7 @@ describe("<webwriter-pages>", function () {
 
     it("imports sections and exports Details elements", function () {
       const Widget = customElements.get("webwriter-pages") as any
-      assert.deepEqual(Object.keys(Widget.convertFrom), ["section"])
-      assert.deepEqual(Widget.convertTo, {details: "toDetails"})
+      assert.deepEqual(Widget.conversions, {section: {from: "loadSections"}, details: {to: "toDetails"}})
     })
 
     it("turns each page into a detached Details element with a plaintext summary", async function () {
@@ -301,12 +306,15 @@ describe("<webwriter-pages>", function () {
       const { wrapper, el } = await make(`<webwriter-pages type="pages"><webwriter-page><p>A</p></webwriter-page><webwriter-page><p>B</p></webwriter-page></webwriter-pages>`)
       try {
         const signals = el.signals
-        assert.strictEqual(el.signals, signals)
-        await until(() => signals.count.get() === 2, "count")
-        assert.equal(signals.page.get(), 1)
+        assert.strictEqual(el.signals.page.signal, signals.page.signal)
+        assert.strictEqual(el.signals.count.signal, signals.count.signal)
+        assert.notProperty(signals.page.signal, "set", "the current page is read-only for receivers")
+        assert.notProperty(signals.count.signal, "set", "the page count is read-only for receivers")
+        await until(() => signals.count.signal.get() === 2, "count")
+        assert.equal(signals.page.signal.get(), 1)
         el.nextPage()
         await el.updateComplete
-        assert.equal(signals.page.get(), 2)
+        assert.equal(signals.page.signal.get(), 2)
       } finally { wrapper.remove() }
     })
   })

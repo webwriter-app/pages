@@ -1,4 +1,5 @@
 /// <reference types="mocha" />
+import { widgetControls } from "@webwriter/widget/widget-options";
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
@@ -52,7 +53,7 @@ describe("Pages Branches view", function () {
         assert.equal(widget.activePage.localName, "webwriter-branching-page");
         assert.isFalse(widget.hasAttribute("type"));
         assert.isFalse(widget.activePage.hasAttribute("thumbnail"));
-        assert.isEmpty(widget.options);
+        assert.isEmpty(widgetControls(widget).fields);
         assert.lengthOf(widget.children, 1);
         assert.equal(pageKey(widget.activePage), widget.startPage);
         assert.isEmpty(readBranches(widget.activePage));
@@ -90,9 +91,9 @@ describe("Pages Branches view", function () {
         await until(() => opacity() === "1", "caret inside a page");
         selection.removeAllRanges();
         await until(() => opacity() === "0", "no page selection");
-        widget.selectionStates.add("ww-element-selected");
+        widget.editorStates.add("ww-element-selected");
         assert.equal(opacity(), "1");
-        widget.selectionStates.delete("ww-element-selected");
+        widget.editorStates.delete("ww-element-selected");
         assert.equal(opacity(), "0");
         plus.focus();
         assert.equal(opacity(), "1");
@@ -100,11 +101,16 @@ describe("Pages Branches view", function () {
         assert.equal(opacity(), "0");
     });
 
-    it("prompts beside the plus only while the whole scenario has no choices", async function () {
+    it("prompts to the left of the plus only while the whole scenario has no choices", async function () {
         const widget = await mount(`<webwriter-pages type="branches" contenteditable="true">${pages(2)}</webwriter-pages>`);
-        const hint = () => widget.shadowRoot!.querySelector(".add-choice + .choice-placeholder");
+        const hint = () => widget.shadowRoot!.querySelector(".choice-placeholder");
         const other = widget.children[1];
-        assert.equal((await until(hint)).textContent, "Add choices");
+        const prompt = await until(hint);
+        assert.equal(prompt.textContent, "Add choices");
+        const plus = control(widget, ".add-choice").getBoundingClientRect();
+        const rect = prompt.getBoundingClientRect();
+        assert.isBelow(rect.right, plus.left);
+        assert.closeTo(rect.top + rect.height / 2, plus.top + plus.height / 2, 1);
         other.setAttribute("branches", JSON.stringify([{ target: pageKey(widget.activePage), label: "Back" }]));
         await until(() => !hint(), "a choice on an inactive page hides the hint");
         other.removeAttribute("branches");
@@ -348,7 +354,7 @@ describe("Pages Branches view", function () {
         assert.equal(control(graph, ".view-controls").getBoundingClientRect().height, 0, "floating controls are also hidden");
         assert.equal(control(graph, "ww-scene").getBoundingClientRect().height, 0, "scene is also hidden");
         assert.isAbove(control(widget, "#fullscreen").getBoundingClientRect().height, 0, "fullscreen remains visible");
-        control(widget, ".choice-goto").click();
+        choices(widget)[0].click();
         await until(() => widget.activePageIndex === 1);
         await frame(2);
         assert.isTrue(graph.hidden, "page navigation does not reopen the graph");
@@ -523,7 +529,7 @@ describe("Pages Branches view", function () {
         assert.equal(readBranches(widget.children[0])[0].target, pageKey(widget.children[1]));
         assert.equal(widget.activePageIndex, 0);
         assert.equal(control(widget, ".branch-choices").lastElementChild!.previousElementSibling!.className, "add-choice", "+ follows all choice buttons");
-        choices(widget)[0].click();
+        control(widget, ".choice-edit").click();
         const edit = open();
         assert.equal(edit.querySelector<HTMLInputElement>("input")!.value, "Continue to the activity");
         edit.querySelector<HTMLInputElement>("input")!.value = "See the ending";
@@ -534,7 +540,7 @@ describe("Pages Branches view", function () {
         assert.equal(widget.activePageIndex, 0, "editing never navigates");
         widget.removeAttribute("contenteditable");
         await until(() => !widget.shadowRoot!.querySelector("pages-branches"));
-        assert.isNull(widget.shadowRoot!.querySelector(".choice-popover, .choice-goto, .add-choice"));
+        assert.isNull(widget.shadowRoot!.querySelector(".choice-popover, .choice-edit, .add-choice"));
         choices(widget)[0].click();
         await until(() => widget.activePageIndex === 2, "reader buttons navigate directly");
     });
@@ -561,7 +567,7 @@ describe("Pages Branches view", function () {
         assert.equal(readBranches(widget.children[0])[0].label, "", "blank label stays inherited");
         assert.equal(choices(widget)[0].textContent!.trim(), "Page 2");
         assert.equal(widget.activePageIndex, 0, "creating a destination keeps the source page active");
-        assert.deepEqual(log.stop(), ["transactionstart", "transactionend"]);
+        assert.deepEqual(log.stop(), ["start", "end"]);
     });
 
     it("inherits destination labels and updates the placeholder when destinations change", async function () {
@@ -581,7 +587,7 @@ describe("Pages Branches view", function () {
         assert.equal(choices(widget)[0].textContent!.trim(), "Activity");
         widget.children[1].setAttribute("label", "Renamed activity");
         await until(() => choices(widget)[0].textContent!.trim() === "Renamed activity");
-        choices(widget)[0].click();
+        control(widget, ".choice-edit").click();
         const edit = control<HTMLDialogElement>(widget, ".choice-popover:popover-open");
         assert.equal(edit.querySelector<HTMLInputElement>("input")!.value, "");
         assert.equal(edit.querySelector<HTMLInputElement>("input")!.placeholder, "Renamed activity");
@@ -599,7 +605,7 @@ describe("Pages Branches view", function () {
         const widget = await mount(authorSnippet());
         await editor(widget);
         const page = widget.children[0], before = page.getAttribute("branches");
-        choices(widget)[0].click();
+        control(widget, ".choice-edit").click();
         const popup = control<HTMLDialogElement>(widget, ".choice-popover:popover-open");
         popup.querySelector<HTMLInputElement>("input")!.value = "Unsaved draft";
         widget.requestUpdate();
@@ -608,8 +614,8 @@ describe("Pages Branches view", function () {
         popup.querySelector<HTMLButtonElement>(".choice-close")!.click();
         assert.equal(page.getAttribute("branches"), before);
         await frame();
-        assert.equal(widget.shadowRoot!.activeElement, choices(widget)[0], "closing restores focus");
-        choices(widget)[0].click();
+        assert.equal(widget.shadowRoot!.activeElement, control(widget, ".choice-edit"), "closing restores focus");
+        control(widget, ".choice-edit").click();
         assert.equal(popup.querySelector<HTMLInputElement>("input")!.value, "Explore the first path");
         popup.querySelector<HTMLButtonElement>(".remove-choice")!.click();
         await until(() => choices(widget).length === 1);
@@ -619,12 +625,113 @@ describe("Pages Branches view", function () {
         assert.equal(widget.shadowRoot!.activeElement, control(widget, ".add-choice"), "removing restores focus to the newly enabled +");
     });
 
-    it("navigates using the circular overlay without opening the choice editor", async function () {
+    it("shows incoming pages on the left and choices on the right only while authoring", async function () {
+        const widget = await mount(authorSnippet());
+        const links = () => items<HTMLButtonElement>(widget, ".branch-backlink");
+        const nav = control(widget, ".branch-choices");
+        const plus = control(widget, ".add-choice");
+        widget.style.width = "800px";
+        await frame();
+        assert.deepEqual(links().map(link => link.textContent!.trim()), ["First path", "Second path"]);
+        assert.closeTo(links()[0].getBoundingClientRect().left, nav.getBoundingClientRect().left, 1);
+        assert.closeTo(plus.getBoundingClientRect().right, nav.getBoundingClientRect().right, 1);
+        const arrow = links()[0].querySelector("sl-icon")!;
+        assert.equal(links()[0].firstChild, arrow);
+        assert.equal(getComputedStyle(links()[0]).backgroundColor, "rgba(0, 0, 0, 0)");
+        assert.isAtLeast(arrow.getBoundingClientRect().left, links()[0].getBoundingClientRect().left);
+        widget.style.width = "310px";
+        await frame();
+        assert.isAtMost(nav.scrollWidth, nav.clientWidth + 6, "only the pencil may protrude");
+        const stale = links()[0];
+        widget.children[1].removeAttribute("branches");
+        stale.click();
+        assert.equal(widget.activePageIndex, 0, "a removed link cannot navigate");
+        await until(() => links().length === 1);
+        widget.children[2].removeAttribute("label");
+        await until(() => links()[0].textContent!.trim() === "Page 3");
+        links()[0].click();
+        await until(() => widget.activePageIndex === 2);
+        assert.equal(links()[0].textContent!.trim(), "Start");
+        widget.removeAttribute("contenteditable");
+        await until(() => !links().length);
+        assert.isNull(widget.shadowRoot!.querySelector(".branch-backlinks"));
+    });
+
+    it("uses the selected node for choices and hides them for connections or an empty selection", async function () {
+        const widget = await mount(authorSnippet());
+        const graph = await editor(widget), scene = control(graph, "ww-scene");
+        const select = async (...keys: string[]) => {
+            sceneEvent(scene, "ww-select", { keys, items: [] });
+            await graph.updateComplete;
+            await widget.updateComplete;
+        };
+        await select("first-path");
+        assert.equal(widget.activePageIndex, 0, "selection alone does not navigate");
+        assert.deepEqual(choices(widget).map(button => button.textContent!.trim()), ["Start again"]);
+        assert.equal(control(widget, ".branch-backlink").textContent!.trim(), "Start");
+        control(widget, ".choice-edit").click();
+        const popup = control<HTMLDialogElement>(widget, ".choice-popover:popover-open");
+        popup.querySelector<HTMLInputElement>('input[name="label"]')!.value = "Return";
+        popup.querySelector<HTMLButtonElement>(".choice-save")!.click();
+        await until(() => readBranches(widget.children[1])[0].label === "Return");
+        assert.equal(readBranches(widget.children[0]).length, 2);
+        for (const keys of [["path:start:first-path"], []]) {
+            await select(...keys);
+            assert.isNull(widget.shadowRoot!.querySelector(".branch-choice, .branch-backlink, .add-choice, .choice-placeholder"));
+            assert.isFalse(graph.hidden);
+        }
+        control(widget, ".graph-toggle").click();
+        await widget.updateComplete;
+        assert.lengthOf(choices(widget), 2, "collapsing restores the active page's choices");
+    });
+
+    it("adds and follows a choice from a selected node without activating it first", async function () {
+        const widget = await mount(authorSnippet());
+        const graph = await editor(widget);
+        sceneEvent(control(graph, "ww-scene"), "ww-select", { keys: ["first-path"], items: [] });
+        await until(() => choices(widget).length === 1);
+        control(widget, ".add-choice").click();
+        const popup = control<HTMLDialogElement>(widget, ".choice-popover:popover-open");
+        popup.querySelector<HTMLSelectElement>("select")!.value = "second-path";
+        popup.querySelector<HTMLButtonElement>(".choice-save")!.click();
+        await until(() => choices(widget).length === 2);
+        assert.equal(readBranches(widget.children[1])[1].target, "second-path");
+        assert.equal(widget.activePageIndex, 0);
+        choices(widget)[0].click();
+        await until(() => graph.hidden, "follow the link back to Start");
+        assert.equal(widget.activePageIndex, 0);
+    });
+
+    it("focuses the scenario graph and closes it when a selection enters a page", async function () {
+        const widget = await mount(authorSnippet().replaceAll("webwriter-pages", "webwriter-branching-scenario")
+            .replaceAll("webwriter-page", "webwriter-branching-page"));
+        const selection = document.getSelection()!;
+        selection.setPosition(widget.activePage.querySelector("h2")!.firstChild!, 1);
+        await frame();
+        const graph = await editor(widget);
+        assert.equal(document.activeElement, widget);
+        assert.equal(widget.shadowRoot!.activeElement, graph);
+        assert.isFalse(widget.activePage.contains(selection.anchorNode), "old caret is released");
+        control(graph, ".node-label-input").focus();
+        await frame();
+        assert.isFalse(graph.hidden, "graph controls keep the graph open");
+        const text = widget.children[1].querySelector("p")!.firstChild!;
+        selection.setBaseAndExtent(text, 0, text, 3);
+        await until(() => graph.hidden, "selecting page text closes the graph");
+        assert.equal(widget.activePageIndex, 1);
+        assert.equal(selection.anchorNode, text);
+        assert.equal(selection.focusOffset, 3);
+    });
+
+    it("follows the choice from the graph and reserves the circular pencil for editing", async function () {
         const widget = await mount(authorSnippet());
         await editor(widget);
-        const go = control<HTMLButtonElement>(widget, ".choice-goto");
-        assert.equal(go.textContent!.trim(), "", "icon only");
-        assert.include(go.getAttribute("aria-label")!, "First path");
+        const edit = control(widget, ".choice-edit");
+        assert.equal(edit.getAttribute("aria-label"), "Edit choice: Explore the first path");
+        assert.isNotNull(edit.querySelector("sl-icon"));
+        const go = choices(widget)[0];
+        assert.isFalse(go.hasAttribute("popovertarget"));
+        assert.include(go.title, "First path");
         go.click();
         await until(() => widget.activePageIndex === 1);
         assert.isNull(widget.shadowRoot!.querySelector(":popover-open"));
@@ -706,7 +813,7 @@ describe("Pages Branches view", function () {
             assert.equal(page.getAttribute("node-y"), "230");
             assert.isNotEmpty(pageKey(page));
             assert.equal(page.firstElementChild!.localName, "p");
-            assert.deepEqual(log.stop(), ["transactionstart", "transactionend"]);
+            assert.deepEqual(log.stop(), ["start", "end"]);
         }
     });
 
@@ -856,7 +963,7 @@ describe("Pages Branches view", function () {
         await until(() => widget.children[0].getAttribute("node-x") === "150");
         await frame(3);
         assert.equal(widget.children[0].getAttribute("node-y"), "90");
-        assert.deepEqual(log.stop(), ["transactionstart", "transactionend"]);
+        assert.deepEqual(log.stop(), ["start", "end"]);
         const saved = await mount(widget.outerHTML);
         const restored = await editor(saved);
         assert.equal(control(restored, 'ww-node[data-ww-key="start"]').getAttribute("x"), "150");
@@ -898,7 +1005,7 @@ describe("Pages Branches view", function () {
         assert.equal(widget.getAttribute("start-page"), "first-path", "start is written inside the undo step");
         await until(() => widget.startPage === "first-path");
         await frame(2);
-        assert.deepEqual(log.stop(), ["transactionstart", "transactionend"]);
+        assert.deepEqual(log.stop(), ["start", "end"]);
         widget.removeActivePage();
         await until(() => widget.children.length === 2);
         assert.isFalse(readBranches(widget.children[0]).some((branch) => branch.target === "first-path"));
@@ -914,6 +1021,8 @@ describe("Pages Branches view", function () {
         widget.children[0].setAttribute("branches", '[{"target":"missing","label":"Unavailable"}]');
         await until(() => control<HTMLInputElement>(graph, '.node-label-input').value === "Updated remotely");
         await until(() => control(graph, 'ww-node[data-ww-key="start"]').getAttribute("x") === "75");
+        assert.isTrue(choices(widget)[0].disabled);
+        assert.isFalse(control(widget, ".choice-edit").disabled, "the pencil can repair a missing target");
         widget.removeAttribute("contenteditable");
         await until(() => !widget.shadowRoot!.querySelector("pages-branches"));
         assert.equal(choices(widget).length, 0, "broken targets offer no navigation");
@@ -940,15 +1049,11 @@ describe("Pages Branches view", function () {
     it("gates branch choices reactively on widget signals with disable and hide modes", async function () {
         if (!customElements.get("test-quiz-signal")) {
             class TestQuizSignal extends LitElementWw {
-                static signals = {
-                    score: { shape: "number", label: { _: "Score" } },
-                    complete: { shape: "boolean", label: { _: "Submitted" } },
-                };
                 #score = signal(0);
                 #complete = signal(false);
                 signals = {
-                    score: computed(() => this.#score.get()),
-                    complete: computed(() => this.#complete.get()),
+                    score: { shape: "number", label: { _: "Score" }, signal: computed(() => this.#score.get()) },
+                    complete: { shape: "boolean", label: { _: "Submitted" }, signal: computed(() => this.#complete.get()) },
                 };
                 setResult(score: number, complete: boolean) {
                     this.#score.set(score);
@@ -1008,15 +1113,11 @@ describe("Pages Branches view", function () {
         this.timeout(10000);
         if (!customElements.get("test-quiz-signal")) {
             class TestQuizSignal extends LitElementWw {
-                static signals = {
-                    score: { shape: "number", label: { _: "Score" } },
-                    complete: { shape: "boolean", label: { _: "Submitted" } },
-                };
                 #score = signal(0);
                 #complete = signal(false);
                 signals = {
-                    score: computed(() => this.#score.get()),
-                    complete: computed(() => this.#complete.get()),
+                    score: { shape: "number", label: { _: "Score" }, signal: computed(() => this.#score.get()) },
+                    complete: { shape: "boolean", label: { _: "Submitted" }, signal: computed(() => this.#complete.get()) },
                 };
                 setResult(score: number, complete: boolean) {
                     this.#score.set(score);
@@ -1034,7 +1135,7 @@ describe("Pages Branches view", function () {
         startPage.append(quiz);
         await widget.updateComplete;
 
-        const firstButton = choices(widget)[0];
+        const firstButton = control(widget, ".choice-edit");
         firstButton.click();
         const dialog = widget.shadowRoot!.querySelector<HTMLDialogElement>(`#${firstButton.getAttribute("popovertarget")}`)!;
         const condEditor = dialog.querySelector<PagesChoiceConditions>("pages-choice-conditions")!;
@@ -1100,7 +1201,7 @@ describe("Pages Branches view", function () {
         assert.isTrue(choices(widget)[0].hasAttribute("data-conditional"));
 
         // Reopen and confirm persisted state reloads and highlights again.
-        choices(widget)[0].click();
+        control(widget, ".choice-edit").click();
         await condEditor.updateComplete;
         assert.equal(condEditor.shadowRoot!.querySelector<HTMLButtonElement>(".condition-combinator")!.textContent!.trim(), "OR");
         await until(() => widget.shadowRoot!.querySelectorAll(".condition-highlight-box").length === 1, "highlight reappears on reopen");
@@ -1114,13 +1215,14 @@ describe("Pages Branches view", function () {
         hostParent.append(outerEditable);
         outerEditable.append(widget);
         await widget.updateComplete;
-        choices(widget)[0].click();
-        const editInHost = widget.shadowRoot!.querySelector<HTMLDialogElement>(`#${choices(widget)[0].getAttribute("popovertarget")}`)!;
+        control(widget, ".choice-edit").click();
+        const editInHost = widget.shadowRoot!.querySelector<HTMLDialogElement>(`#${control(widget, ".choice-edit").getAttribute("popovertarget")}`)!;
         const editorInHost = editInHost.querySelector<PagesChoiceConditions>("pages-choice-conditions")!;
         await editorInHost.updateComplete;
         const valInput = editorInHost.shadowRoot!.querySelector<HTMLInputElement>(".condition-value")!;
         valInput.value = "0.6";
         valInput.dispatchEvent(new Event("input"));
+        assert.isTrue(valInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, composed: true, cancelable: true })));
         valInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
         await until(() => readBranchConditions(readBranches(startPage)[0])[0]?.value === 0.6, "Enter in condition value saves");
         hostParent.insertBefore(widget, outerEditable);
@@ -1140,8 +1242,8 @@ describe("Pages Branches view", function () {
         const path = graph.shadowRoot!.querySelector(`ww-path[data-ww-key="path:start:${savedBranch.target}"]`)!;
         assert.isTrue(path.hasAttribute("data-conditional"), "graph marks conditional paths");
 
-        choices(widget)[0].click();
-        const reopenedDialog = widget.shadowRoot!.querySelector<HTMLDialogElement>(`#${choices(widget)[0].getAttribute("popovertarget")}`)!;
+        control(widget, ".choice-edit").click();
+        const reopenedDialog = widget.shadowRoot!.querySelector<HTMLDialogElement>(`#${control(widget, ".choice-edit").getAttribute("popovertarget")}`)!;
         const reopenedCondEditor = reopenedDialog.querySelector<PagesChoiceConditions>("pages-choice-conditions")!;
         await reopenedCondEditor.updateComplete;
         while (reopenedCondEditor.shadowRoot!.querySelector(".condition-remove")) {
@@ -1158,15 +1260,11 @@ describe("Pages Branches view", function () {
     it("re-evaluates conditions for separate-bundle / plain-getter signal sources on click and async updates", async function () {
         if (!customElements.get("test-plain-signal")) {
             class TestPlainSignal extends HTMLElement {
-                static signals = {
-                    score: { shape: "number", label: { _: "Score" } },
-                    complete: { shape: "boolean", label: { _: "Submitted" } },
-                };
                 #score = 0;
                 #complete = false;
                 signals = {
-                    score: { get: () => this.#score },
-                    complete: { get: () => this.#complete },
+                    score: { shape: "number", label: { _: "Score" }, signal: { get: () => this.#score } },
+                    complete: { shape: "boolean", label: { _: "Submitted" }, signal: { get: () => this.#complete } },
                 };
                 connectedCallback() {
                     if (this.firstElementChild) return;

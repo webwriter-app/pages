@@ -1,9 +1,9 @@
 /** Module imports */
-import { html, css } from "lit";
-import { LitElementWw } from "@webwriter/lit";
-import { customElement, property } from "lit/decorators.js";
+import { html, css, nothing, type PropertyValues } from "lit";
+import { widgetInternals, LitElementWw } from "@webwriter/lit";
+import { customElement, property, state } from "lit/decorators.js";
 
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 import "../components/page-media.css";
 
 /**
@@ -16,7 +16,7 @@ import "../components/page-media.css";
  */
 @customElement("webwriter-page")
 export class WebwriterPage extends LitElementWw {
-    #internals = this.attachInternals();
+    #internals = widgetInternals(this);
 
     /**
      * Runtime state set by the parent: true while this page is the one shown. Not reflected and overwritten on
@@ -75,6 +75,7 @@ export class WebwriterPage extends LitElementWw {
     static styles = css`
         :host {
             --ww-widget-max: none;
+            --ww-hover-outline: none;
             height: 100%;
             width: 100%;
             padding: var(--sl-spacing-small);
@@ -87,15 +88,51 @@ export class WebwriterPage extends LitElementWw {
             border-radius: var(--sl-border-radius-medium);
         }
 
+        .reader { display: contents; }
+
+        @media screen {
+            .reader[tabindex] { display: flow-root; scroll-margin-block: var(--sl-spacing-small); }
+            .reader:focus-visible { outline: var(--sl-focus-ring, 2px solid Highlight); outline-offset: 2px; }
+        }
     `;
 
-    protected updated() {
+    @state() private accessor scrollable = false;
+
+    #resize = new ResizeObserver(() => {
+        this.scrollable = this.clientHeight > 0 && this.scrollHeight > this.clientHeight + 1
+            && getComputedStyle(this).overflowY === "auto";
+    });
+
+    #observeScroll = () => {
+        this.#resize.disconnect();
+        if (!this.isConnected || !this.active || this.editable) return;
+        this.#resize.observe(this);
+        for (const child of this.children) this.#resize.observe(child);
+    };
+
+    connectedCallback() {
+        super.connectedCallback();
+        this.requestUpdate();
+    }
+
+    disconnectedCallback() {
+        this.#resize.disconnect();
+        super.disconnectedCallback();
+    }
+
+    protected updated(changed: PropertyValues) {
         // Page navigation is local display state, not an authored edit or undo step.
         if (this.active) this.#internals.states.add("ww-page-active");
         else this.#internals.states.delete("ww-page-active");
+        // Reconnecting the observer in response to its own measurement would start another resize loop.
+        if (changed.size === 1 && changed.has("scrollable")) return;
+        this.#observeScroll();
     }
 
     render(): unknown {
-        return html`<slot></slot>`;
+        // The host keeps its native scroll position and reading progress. Only the shadow group joins the tab order.
+        const reading = this.active && !this.editable && this.scrollable;
+        return html`<div class="reader" tabindex=${reading ? "0" : nothing} role=${reading ? "group" : nothing}
+            aria-label=${reading && this.label ? this.label : nothing}><slot @slotchange=${this.#observeScroll}></slot></div>`;
     }
 }

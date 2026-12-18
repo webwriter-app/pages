@@ -35,7 +35,44 @@ describe("<webwriter-pages> in read mode", function () {
     }
   });
 
+  it("adds a keyboard scroll target only to an overflowing page in read mode", async function () {
+    const widget = await mount(`<webwriter-pages style="width: 450px"><webwriter-page label="Create"><p>Text</p></webwriter-page></webwriter-pages>`);
+    const page = widget.activePage!;
+    const text = page.querySelector("p")!;
+    const target = () => page.shadowRoot!.querySelector<HTMLElement>('[tabindex="0"]');
+    await frame(3);
+    assert.isNull(target(), "short pages do not add a tab stop");
+    text.style.height = "1200px";
+    const reader = await until(target, "a keyboard target after the text grows");
+    assert.equal(reader.getAttribute("aria-label"), "Create");
+    reader.focus();
+    assert.equal(page.shadowRoot!.activeElement, reader);
+    assert.notInclude(page.outerHTML, "tabindex", "the focus target stays out of the authored page");
+    widget.type = "pages";
+    await until(() => !target(), "clipped slides do not scroll");
+    widget.type = "tabs";
+    await until(target, "scrolling after switching back to tabs");
+    widget.setAttribute("contenteditable", "");
+    await until(() => !target(), "editing keeps the native caret");
+    widget.removeAttribute("contenteditable");
+    await until(target, "scrolling after leaving edit mode");
+    text.style.height = "";
+    await until(() => !target(), "the extra tab stop disappears when the content fits");
+  });
+
   describe("reading completion", function () {
+    // Checks & Tests places this frame offscreen. Observe visibility relative to its own viewport.
+    const NativeObserver = window.IntersectionObserver;
+    before(() => {
+      if (window === window.top) return;
+      window.IntersectionObserver = class extends NativeObserver {
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          super(callback, { root: document, ...options });
+        }
+      };
+    });
+    after(() => { window.IntersectionObserver = NativeObserver; });
+
     const overview = (widget: Element) => items(widget, ".completion-overview")[0];
     const completed = (widget: Element) => items(widget, ".page-completion").length;
     const open = async (widget: Element, index: number) => {
@@ -334,6 +371,14 @@ describe("<webwriter-pages> in read mode", function () {
     await widget.updateComplete;
     assert.equal(items(widget, "button.page-select")[2].getAttribute("aria-current"), "true");
     assert.isNull(items(widget, "button.page-select")[0].getAttribute("aria-current"));
+  });
+
+  it("keeps the fullscreen button usable with a small theme at 300px", async function () {
+    const widget = await mount(`<webwriter-pages style="width: 300px; --sl-font-size-small: 8.75px; --sl-spacing-x-small: 5px">${pages(4)}</webwriter-pages>`);
+    const button = await until(() => widget.shadowRoot!.querySelector("#fullscreen")?.shadowRoot?.querySelector("button"), "fullscreen button");
+    const box = button.getBoundingClientRect();
+    assert.isAtLeast(Math.min(box.width, box.height), 24);
+    assert.isAtMost(widget.scrollWidth, widget.clientWidth);
   });
 
   it("works with a touch tap on a thumbnail and has touch-sized controls", async function () {

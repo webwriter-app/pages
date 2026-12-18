@@ -8,16 +8,21 @@ import "./webwriter-page";
  */
 @customElement("webwriter-slides")
 export class WebwriterSlides extends WebwriterPages {
-    static override options = { completionIndicators: WebwriterPages.options.completionIndicators };
+    override get options() { return { completionIndicators: super.options.completionIndicators, ...this.pageActions }; }
 
     override get type() { return "pages" as const; }
 
-    get surfaceOptions() {
+    /** Expose the active slide and ignore generated thumbnails when checking for an empty deck. */
+    override get layoutController() {
         return {
-            emptyHint: this.activePageIndex === 0 ? "Double click / long tap to insert text, or drop content anywhere" : null,
-            grid: { spacing: 20, visible: "drag" },
-            removeEmptyText: true,
-        } as const;
+            surface: this.activePage ?? null,
+            state: { defaultAttributes: [], surfaceDefaultAttributes: ["thumbnail"] },
+            surfaceOptions: {
+                emptyHint: this.activePageIndex === 0 ? "Double click / long tap to insert text, or drop content anywhere" : null,
+                grid: { spacing: 20, visible: "drag" },
+                removeEmptyText: true,
+            } as const,
+        };
     }
 
     #fragmentWindow?: Window;
@@ -57,9 +62,4 @@ export class WebwriterSlides extends WebwriterPages {
             target.scrollIntoView({ block: "nearest", inline: "nearest" });
         }
     };
-
-    /** Ignore the generated thumbnail when checking whether a new deck is empty. */
-    override get layoutState() {
-        return { defaultAttributes: [], surfaceDefaultAttributes: ["thumbnail"] };
-    }
 }

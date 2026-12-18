@@ -28,7 +28,8 @@ export interface BranchEvaluation {
 }
 
 type ReadableSignal = { get(): unknown };
-type StaticSignalDeclaration = {
+type SignalDeclaration = {
+    signal?: Partial<ReadableSignal>;
     shape?: unknown;
     label?: unknown;
     description?: unknown;
@@ -162,12 +163,9 @@ function inferShape(declaredShape: unknown, currentValue: unknown): SignalShapeK
     return "unknown";
 }
 
-function readStaticSignals(element: Element): Record<string, StaticSignalDeclaration> {
-    const ctor = (element.ownerDocument?.defaultView?.customElements.get(element.localName) ?? element.constructor) as {
-        signals?: unknown;
-    };
-    if (!ctor?.signals || typeof ctor.signals !== "object") return {};
-    return ctor.signals as Record<string, StaticSignalDeclaration>;
+function readSignals(element: Element): Record<string, SignalDeclaration> {
+    const signals = (element as { signals?: unknown }).signals;
+    return signals && typeof signals === "object" ? signals as Record<string, SignalDeclaration> : {};
 }
 
 export function signalRootFor(host: Element): ParentNode {
@@ -192,9 +190,7 @@ export function discoverSignalSources(host: Element, activePage?: Element, local
 
     const sources: SignalSourceOption[] = [];
     for (const element of candidates) {
-        const signals = (element as { signals?: unknown }).signals;
-        if (!signals || typeof signals !== "object") continue;
-        const declarations = readStaticSignals(element);
+        const signals = readSignals(element);
         const rawId = element.getAttribute("id") ?? "";
         const uniqueId = rawId && idCounts.get(rawId) === 1 ? rawId : "";
         const elementLabel = readElementLabel(element);
@@ -204,11 +200,10 @@ export function discoverSignalSources(host: Element, activePage?: Element, local
                 ? "pages"
                 : "document";
 
-        for (const [signalName, entry] of Object.entries(signals as Record<string, unknown>)) {
-            if (!signalName || !entry || typeof entry !== "object") continue;
-            const sig = entry as Partial<ReadableSignal>;
-            if (typeof sig.get !== "function" || "set" in sig) continue;
-            const decl = declarations[signalName];
+        for (const [signalName, decl] of Object.entries(signals)) {
+            if (!signalName || !decl || typeof decl !== "object") continue;
+            const sig = decl.signal;
+            if (!sig || typeof sig.get !== "function" || "set" in sig) continue;
             let currentValue: unknown;
             try {
                 currentValue = sig.get();
@@ -250,7 +245,7 @@ export function evaluateCondition(condition: BranchCondition, root: ParentNode):
     if (!parsed) return { met: false, resolved: false };
     const element = resolveSignalElement(root, parsed.id);
     if (!element) return { met: false, resolved: false };
-    const sig = (element as { signals?: Record<string, unknown> }).signals?.[parsed.name] as Partial<ReadableSignal> | undefined;
+    const sig = readSignals(element)[parsed.name]?.signal;
     if (!sig || typeof sig.get !== "function" || "set" in sig) {
         const registry = element.ownerDocument?.defaultView?.customElements;
         const pendingTag = element.localName.includes("-") && registry && !registry.get(element.localName)
@@ -332,7 +327,7 @@ export function formatConditionSummary(branch: PageBranch, root: ParentNode, loc
         const element = resolveSignalElement(root, parsed.id);
         let name = `${parsed.id}.${parsed.name}`;
         if (element) {
-            const decl = readStaticSignals(element)[parsed.name];
+            const decl = readSignals(element)[parsed.name];
             const signalLabel = resolveLocalizedText(decl?.label, locale) ?? parsed.name;
             name = `${readElementLabel(element)}: ${signalLabel}`;
         }

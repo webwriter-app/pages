@@ -15,19 +15,19 @@ body.ww-board > section.ww-board-group:not([is]) > section.ww-board-column:not([
 body.ww-board > section.ww-board-column:not([is]) > :not(article.ww-board-card),
 body.ww-board > section.ww-board-group:not([is]) > section.ww-board-column:not([is]) > :not(article.ww-board-card) { display: none; }
 `;
-export function observeBoardPrint(board: HTMLElement & { selectionStates: CustomStateSet }) {
+export function observeBoardPrint(board: HTMLElement & { editorStates: CustomStateSet }) {
     const root = board.ownerDocument, view = root.defaultView;
     if (!view) return () => {};
     const sheet = new CSSStyleSheet();
     const token = "ww-board-print-" + ++sequence;
     const clear = () => {
-        board.selectionStates.delete(token);
+        board.editorStates.delete(token);
         root.adoptedStyleSheets = root.adoptedStyleSheets.filter(item => item !== sheet);
     };
     const prepare = () => {
         clear();
         if (!board.isConnected || board.hidden) return;
-        board.selectionStates.add(token);
+        board.editorStates.add(token);
         const rootSelector = `webwriter-board:state(${token})`;
         const scale = (width: number, height: number) => `min(calc(100vw / ${Math.max(1, width)}px), calc(100vh / ${Math.max(1, height)}px))`;
         const columns = [...board.querySelectorAll<HTMLElement>(":scope > section.ww-board-column:not([is]), :scope > section.ww-board-group:not([is]) > section.ww-board-column:not([is])")];

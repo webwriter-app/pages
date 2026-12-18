@@ -79,7 +79,8 @@ function startingViewEditing(host, viewport, edit, translate) {
 }
 
 export function mountCanvasViewport(host, context, forReader = false) {
-  const {cameraSlot, layer, translate, localize, edit} = context
+  const {signal, cameraSlot, layer, translate, localize, edit} = context
+  signal.throwIfAborted()
   const doc = host.ownerDocument, view = doc.defaultView
   const background = createCanvasBackground()
   const panSurface = createCanvasPanSurface()
@@ -94,14 +95,26 @@ export function mountCanvasViewport(host, context, forReader = false) {
   localize(controls, () => controls.setAttribute("aria-label", translate("Document canvas")))
   const sheet = new CSSStyleSheet()
   sheet.replaceSync(canvasControlsStyles)
+  const printSheet = new CSSStyleSheet()
+  const clearPrint = () => {
+    if(layer.adoptedStyleSheets.includes(printSheet)) layer.adoptedStyleSheets = layer.adoptedStyleSheets.filter(item => item !== printSheet)
+  }
+  const viewport = new CanvasViewport(host, cameraSlot, background, controls, panSurface, {
+    signal, onChange: context.onChange, onPanning: context.setPanning, loadSnapdom,
+    isAuthoredMutation: context.isAuthoredMutation, translate, localize,
+  })
+  signal.addEventListener("abort", () => {
+    clearPrint()
+    controls.remove()
+    background.remove()
+    panSurface.remove()
+    layer.adoptedStyleSheets = layer.adoptedStyleSheets.filter(item => item !== sheet)
+  }, {once: true})
   layer.adoptedStyleSheets = [...layer.adoptedStyleSheets, sheet]
   context.addControl(background)
   context.addControl(panSurface)
   context.addControl(controls)
-  const viewport = new CanvasViewport(host, cameraSlot, background, controls, panSurface, {
-    onChange: context.onChange, onPanning: context.setPanning, loadSnapdom,
-    isAuthoredMutation: context.isAuthoredMutation, translate, localize,
-  })
+  signal.throwIfAborted()
   const editing = edit && startingViewEditing(host, viewport, edit, translate)
   const button = (name, title) => {
     const el = doc.createElement("button")
@@ -129,22 +142,22 @@ export function mountCanvasViewport(host, context, forReader = false) {
   hand.addEventListener("click", () => {
     if(forReader) {
       viewport.setHand(!viewport.hand)
-      if(!viewport.hand) viewport.stopPan()
-      viewport.stopWheelPan()
+      if(!viewport.hand) viewport.cancelGestures("pan", "wheel")
+      else viewport.cancelGestures("wheel")
     }
     else context.toggleHand()
-  })
+  }, {signal})
   for(const operation of ["zoom-in", "zoom-out", "actual-size", "fit-content"]) {
     toolbar.querySelector(`button[name="${operation}"]`)?.addEventListener("click", () => {
-      viewport.stopWheelPan()
+      viewport.cancelGestures("wheel")
       viewport.navigate(operation)
-    })
+    }, {signal})
   }
   viewport.runViewAction = action => {
     if(action === "save-starting-view") return editing?.add() ?? false
     if(action === "delete-starting-view") return editing?.remove() ?? false
     if(action !== "show-starting-view") return false
-    viewport.stopWheelPan()
+    viewport.cancelGestures("wheel")
     return viewport.startView()
   }
   viewport.refresh = showControls => {
@@ -155,10 +168,11 @@ export function mountCanvasViewport(host, context, forReader = false) {
     if(forReader) viewport.fit()
     else viewport.applyCamera()
   }
+  signal.throwIfAborted()
   viewport.revealFragment()
+  signal.throwIfAborted()
   viewport.mountMinimap(toolbar, editing)
 
-  const printSheet = new CSSStyleSheet()
   const preparePrint = () => {
     const boxes = viewport.items().filter(item => getComputedStyle(item).visibility !== "hidden")
       .map(item => item.getBoundingClientRect()).filter(rect => rect.width || rect.height)
@@ -173,31 +187,16 @@ export function mountCanvasViewport(host, context, forReader = false) {
     }`)
     if(!layer.adoptedStyleSheets.includes(printSheet)) layer.adoptedStyleSheets = [...layer.adoptedStyleSheets, printSheet]
   }
-  const clearPrint = () => {
-    layer.adoptedStyleSheets = layer.adoptedStyleSheets.filter(item => item !== printSheet)
-  }
-  view.addEventListener("beforeprint", preparePrint)
-  view.addEventListener("afterprint", clearPrint)
-  const destroy = viewport.destroy
-  viewport.destroy = () => {
-    if(viewport.destroyed) return
-    destroy.call(viewport)
-    view.removeEventListener("beforeprint", preparePrint)
-    view.removeEventListener("afterprint", clearPrint)
-    clearPrint()
-    controls.remove()
-    background.remove()
-    panSurface.remove()
-    layer.adoptedStyleSheets = layer.adoptedStyleSheets.filter(item => item !== sheet)
-  }
+  view.addEventListener("beforeprint", preparePrint, {signal})
+  view.addEventListener("afterprint", clearPrint, {signal})
   return viewport
 }
 
-export function mountCanvasReading(host, layer, cameraSlot, setState) {
+export function mountCanvasReading(host, layer, cameraSlot, signal, setState) {
   const doc = host.ownerDocument, view = doc.defaultView
   const language = host.lang.toLowerCase(), base = language.split("-")[0]
   const translate = source => canvasReaderCopy[language]?.[source] ?? canvasReaderCopy[base]?.[source] ?? source
-  const viewport = mountCanvasViewport(host, {cameraSlot, layer, addControl: el => layer.append(el),
+  const viewport = mountCanvasViewport(host, {signal, cameraSlot, layer, addControl: el => layer.append(el),
     onChange: () => {}, setPanning: active => setState("ww-viewport-panning", active), translate,
     localize: (_element, apply) => apply()}, true)
   const background = () => viewport.panSurface
@@ -216,26 +215,18 @@ export function mountCanvasReading(host, layer, cameraSlot, setState) {
   const listeners = {
     pointerdown: event => {
       if(!viewport.active || event.pointerType === "touch" && event.isPrimary === false || !ownEvent(event)) return
-      if(event.button === 1 || event.button === 0 && (viewport.hand || onBackground(event.composedPath()[0]))) viewport.startPan(event)
+      if(event.button === 1 || event.button === 0 && (viewport.hand || onBackground(event.composedPath()[0]))) viewport.handleEvent(event)
     },
-    pointermove: event => viewport.movePan(event),
-    pointerup: event => viewport.endPan(event),
-    pointercancel: event => viewport.stopPan(event.pointerId),
-    lostpointercapture: event => viewport.stopPan(event.pointerId),
     touchstart: event => {
       if(!viewport.active) return
       if(event.touches.length === 1 && onBackground(event.composedPath()[0])) event.preventDefault()
-      viewport.startPinch(event, ownEvent(event))
+      viewport.handleEvent(event, {allowStart: ownEvent(event)})
     },
-    touchmove: event => viewport.movePinch(event),
-    touchend: event => viewport.endPinch(event),
-    touchcancel: event => viewport.endPinch(event),
-    wheel: event => { if(viewport.active && (ownEvent(event) || viewport.continuesWheelPan(event))) viewport.wheel(event) },
+    wheel: event => viewport.handleEvent(event, {allowStart: ownEvent(event)}),
     keydown: event => {
       if(event.key === "Escape" && viewport.hand) {
         viewport.setHand(false)
-        viewport.stopPan()
-        viewport.stopWheelPan()
+        viewport.cancelGestures("pan", "wheel")
       }
     },
     focusin: event => {
@@ -243,9 +234,12 @@ export function mountCanvasReading(host, layer, cameraSlot, setState) {
       if(event.target instanceof Element && event.target !== host && host.contains(event.target)) viewport.reveal(event.target.getBoundingClientRect())
     },
   }
-  const controller = new AbortController()
-  for(const [type, handler] of Object.entries(listeners)) doc.addEventListener(type, handler, {capture: true, passive: false, signal: controller.signal})
-  view.addEventListener("blur", () => { viewport.stopPan(); viewport.endPinch(); viewport.stopWheelPan() }, {signal: controller.signal})
+  const listenerOptions = {capture: true, passive: false, signal}
+  for(const type of ["pointermove", "pointerup", "pointercancel", "lostpointercapture", "touchmove", "touchend", "touchcancel"]) {
+    doc.addEventListener(type, viewport, listenerOptions)
+  }
+  for(const [type, handler] of Object.entries(listeners)) doc.addEventListener(type, handler, listenerOptions)
+  view.addEventListener("blur", () => viewport.cancelGestures(), {signal})
   const sheet = new CSSStyleSheet()
   sheet.replaceSync(`@media screen {
     html:has(> body > webwriter-canvas:state(ww-viewport-reading)) { overflow:clip !important; scrollbar-gutter:auto !important; background:white; }
@@ -257,19 +251,15 @@ export function mountCanvasReading(host, layer, cameraSlot, setState) {
       cursor:grabbing !important; user-select:none !important; -webkit-user-select:none !important;
     }
   }`)
+  signal.addEventListener("abort", () => {
+    setState("ww-viewport-reading", false)
+    setState("ww-viewport-panning", false)
+    doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(item => item !== sheet)
+  }, {once: true})
   doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
   setState("ww-viewport-reading", true)
   // Fit again after the full-page reader stylesheet gave the canvas its actual box.
   if(!viewport.startView()) viewport.fit()
   viewport.revealFragment()
-  const destroy = viewport.destroy
-  viewport.destroy = () => {
-    if(viewport.destroyed) return
-    controller.abort()
-    setState("ww-viewport-reading", false)
-    setState("ww-viewport-panning", false)
-    doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(item => item !== sheet)
-    destroy()
-  }
   return viewport
 }

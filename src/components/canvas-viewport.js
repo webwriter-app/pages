@@ -244,7 +244,7 @@ class CanvasMinimap {
       else this.editStartingView?.add()
     })
     this.showFrame.addEventListener("click", () => {
-      this.viewer.stopWheelPan()
+      this.viewer.cancelGestures("wheel")
       this.viewer.startView()
     })
     this.row.append(this.startControls)
@@ -743,12 +743,13 @@ export class CanvasViewport {
     })
   }
 
-  constructor(surface, slot, background, controls, panSurface, {onChange = () => {}, onPanning = () => {},
-      loadSnapdom, isAuthoredMutation, translate = identity, localize = applyCopy} = {}) {
+  constructor(surface, slot, background, controls, panSurface, {signal, onChange = () => {}, onPanning = () => {},
+      loadSnapdom, isAuthoredMutation, translate = identity, localize = applyCopy}) {
+    signal.throwIfAborted()
     this.surface = surface
     this.body = surface.ownerDocument.body
     this.hand = false
-    this.destroyed = false
+    this.signal = signal
     this.slot = slot
     this.background = background
     this.#gridContext = background.getContext("2d")
@@ -766,18 +767,19 @@ export class CanvasViewport {
     this.panning = null
     this.wheelPanTimer = null
     this.slotStyle = slot.getAttribute("style")
+    signal.addEventListener("abort", () => this.#dispose(), {once: true})
     // Keep the containing block for fixed descendants. Layout zoom paints
     // text at its displayed size, and layout offsets move its CSS anchors.
     Object.assign(slot.style, {display: "block", position: "relative", width: "1280px", height: "720px",
       left: "0px", top: "0px", transformOrigin: "0 0", transform: "translate(0)", zoom: "var(--ww-canvas-scale)"})
     slot.style.setProperty("--ww-canvas-scale", "1")
     // Reopening the current fragment can fire popstate without hashchange.
-    window.addEventListener("popstate", this.#scheduleFragmentReveal)
-    window.addEventListener("hashchange", this.#scheduleFragmentReveal)
-    window.addEventListener("resize", this.#scheduleGrid)
+    window.addEventListener("popstate", this.#scheduleFragmentReveal, {signal})
+    window.addEventListener("hashchange", this.#scheduleFragmentReveal, {signal})
+    window.addEventListener("resize", this.#scheduleGrid, {signal})
   }
 
-  get active() { return !this.destroyed && this.slot.isConnected && this.surface.parentElement === this.body && this.surface.matches('[role~=document]') }
+  get active() { return !this.signal.aborted && this.slot.isConnected && this.surface.parentElement === this.body && this.surface.matches('[role~=document]') }
   get zoom() { return this.camera.zoom }
 
   items() {
@@ -787,26 +789,44 @@ export class CanvasViewport {
       .filter(el => !el.matches("style, script, link, meta, template") && !isCanvasStartingView(el, this.surface))
   }
 
-  destroy() {
-    if(this.destroyed) return
-    window.removeEventListener("popstate", this.#scheduleFragmentReveal)
-    window.removeEventListener("hashchange", this.#scheduleFragmentReveal)
-    window.removeEventListener("resize", this.#scheduleGrid)
+  #dispose() {
     if(this.#fragmentFrame !== null) cancelAnimationFrame(this.#fragmentFrame)
     if(this.#gridFrame !== null) cancelAnimationFrame(this.#gridFrame)
-    this.minimap?.destroy()
-    this.stopPan()
-    this.endPinch()
-    this.stopWheelPan()
-    if(this.slotStyle === null) {
-      // Synchronize pending CSSOM writes before removing the slot's style attribute.
-      if(this.slot.hasAttribute("style")) this.slot.removeAttribute("style")
+    try { this.minimap?.destroy() }
+    finally {
+      try { this.cancelGestures() }
+      finally {
+        if(this.slotStyle !== null) this.slot.setAttribute("style", this.slotStyle)
+        // Flush pending CSSOM writes before removing the attribute.
+        else if(this.slot.hasAttribute("style")) this.slot.removeAttribute("style")
+      }
     }
-    else this.slot.setAttribute("style", this.slotStyle)
-    this.destroyed = true
   }
 
-  startPan(event) {
+  handleEvent(event, {allowStart = true, respectScrollContainers = true} = {}) {
+    if(this.signal.aborted) return false
+    switch(event.type) {
+      case "pointerdown": if(allowStart && this.active) this.#startPan(event); break
+      case "pointermove": this.#movePan(event); break
+      case "pointerup": this.#endPan(event); break
+      case "pointercancel":
+      case "lostpointercapture": this.#stopPan(event.pointerId); break
+      case "touchstart": return this.#startPinch(event, allowStart)
+      case "touchmove": this.#movePinch(event); break
+      case "touchend":
+      case "touchcancel": this.#endPinch(event); break
+      case "wheel": return this.active && (allowStart || this.#continuesWheelPan(event)) && this.#wheel(event, respectScrollContainers)
+    }
+    return false
+  }
+
+  cancelGestures(...gestures) {
+    if(!gestures.length || gestures.includes("wheel")) this.#stopWheelPan()
+    if(!gestures.length || gestures.includes("pinch")) this.#endPinch()
+    if(!gestures.length || gestures.includes("pan")) this.#stopPan()
+  }
+
+  #startPan(event) {
     if(this.panning || event.button !== 0 && event.button !== 1) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -817,10 +837,10 @@ export class CanvasViewport {
     try { this.slot.setPointerCapture(event.pointerId) } catch {}
   }
 
-  movePan(event) {
+  #movePan(event) {
     const pan = this.panning
     if(!pan || event.pointerId !== pan.id) return
-    if(!(event.buttons & pan.buttons)) { this.stopPan(); return }
+    if(!(event.buttons & pan.buttons)) { this.#stopPan(); return }
     event.preventDefault()
     event.stopImmediatePropagation()
     this.camera.x = pan.camera.x + event.clientX - pan.start.x
@@ -828,26 +848,26 @@ export class CanvasViewport {
     this.applyCamera()
   }
 
-  endPan(event) {
+  #endPan(event) {
     if(!this.panning || this.panning.id !== event.pointerId) return
     event.preventDefault()
     event.stopImmediatePropagation()
-    this.stopPan()
+    this.#stopPan()
   }
 
-  startPinch(event, ownsStart) {
+  #startPinch(event, ownsStart) {
     if(!this.active || !this.#pinch.start(event, ownsStart, this.zoom)) return false
-    this.stopPan()
-    this.stopWheelPan()
+    this.#stopPan()
+    this.#stopWheelPan()
     return true
   }
 
-  movePinch(event) {
+  #movePinch(event) {
     const sample = this.active && this.#pinch.move(event)
     if(sample) this.zoomAt(sample.zoom, sample.previous, sample.point)
   }
 
-  endPinch(event) { this.#pinch.end(event) }
+  #endPinch(event) { this.#pinch.end(event) }
 
   setHand(active) {
     this.hand = active
@@ -865,21 +885,21 @@ export class CanvasViewport {
     if(this.controls.getAttribute("part") !== controlParts) this.controls.setAttribute("part", controlParts)
   }
 
-  continuesWheelPan(event) {
+  #continuesWheelPan(event) {
     return this.wheelPanTimer !== null && !event.ctrlKey && !event.metaKey
   }
 
-  stopWheelPan() {
+  #stopWheelPan() {
     if(this.wheelPanTimer !== null) window.clearTimeout(this.wheelPanTimer)
     this.wheelPanTimer = null
     this.updatePanSurface()
     if(this.minimap?.queued) this.minimap.schedule()
   }
 
-  wheel(event, respectScrollContainers = true) {
+  #wheel(event, respectScrollContainers = true) {
     const zoom = event.ctrlKey || event.metaKey
     // A fresh gesture over a scroll container belongs to that container.
-    if(respectScrollContainers && !zoom && !this.continuesWheelPan(event)) {
+    if(respectScrollContainers && !zoom && !this.#continuesWheelPan(event)) {
       let element = event.target instanceof Element ? event.target : null
       while(element && element !== document.body) {
         const style = getComputedStyle(element)
@@ -896,7 +916,7 @@ export class CanvasViewport {
       // Capture listeners can stop widget handlers in this document. The
       // surface also keeps subsequent events out of embedded browsing contexts.
       if(this.wheelPanTimer !== null) window.clearTimeout(this.wheelPanTimer)
-      this.wheelPanTimer = window.setTimeout(() => this.stopWheelPan(), wheelPanIdleMs)
+      this.wheelPanTimer = window.setTimeout(() => this.#stopWheelPan(), wheelPanIdleMs)
       this.updatePanSurface()
       this.camera.x -= event.deltaX * unit; this.camera.y -= event.deltaY * unit; this.applyCamera()
     }
@@ -916,7 +936,7 @@ export class CanvasViewport {
   }
 
   mountMinimap(toolbar, editStartingView) {
-    if(!this.loadSnapdom || this.minimap) return
+    if(!this.active || !this.loadSnapdom || this.minimap) return
     this.minimap = new CanvasMinimap(this, this.loadSnapdom, editStartingView)
     toolbar.append(this.minimap.toggle)
     this.controls.append(this.minimap.row)
@@ -929,7 +949,7 @@ export class CanvasViewport {
 
   centerOn(point) {
     const center = this.clientPoint(window.innerWidth / 2, window.innerHeight / 2)
-    this.stopWheelPan()
+    this.#stopWheelPan()
     this.camera.x += (center.x - point.x) * this.zoom
     this.camera.y += (center.y - point.y) * this.zoom
     this.applyCamera()
@@ -1076,7 +1096,7 @@ export class CanvasViewport {
     context.fillRect(0, 0, innerWidth, innerHeight)
   }
 
-  stopPan(pointerId) {
+  #stopPan(pointerId) {
     const pan = this.panning
     if(pointerId !== undefined && pan?.id !== pointerId) return
     this.panning = null

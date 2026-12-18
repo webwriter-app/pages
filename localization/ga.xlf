@@ -250,6 +250,114 @@
         <source>Resize page aspect ratio</source>
       <target>Athraigh cóimheas treoíochta an leathanaigh</target>
 </trans-unit>
+      <trans-unit id="s2b045181a53644ce">
+        <source>Add column</source>
+        <target>Cuir colún leis</target>
+      </trans-unit>
+      <trans-unit id="sb848e5f271e62d72">
+        <source>Add card</source>
+        <target>Cuir cárta leis</target>
+      </trans-unit>
+      <trans-unit id="sdc673e73b5c13aea">
+        <source>Delete</source>
+        <target>Scrios</target>
+      </trans-unit>
+      <trans-unit id="s7c5774fad9d050ce">
+        <source>Create group</source>
+        <target>Cruthaigh grúpa</target>
+      </trans-unit>
+      <trans-unit id="s7b1c2ef6fc719af8">
+        <source>Remove from group</source>
+        <target>Bain den ghrúpa</target>
+      </trans-unit>
+      <trans-unit id="s80233a6f17631dbc">
+        <source>Join group to left</source>
+        <target>Téigh isteach sa ghrúpa ar chlé</target>
+      </trans-unit>
+      <trans-unit id="sc8692327cf4b7de9">
+        <source>Join group to right</source>
+        <target>Téigh isteach sa ghrúpa ar dheis</target>
+      </trans-unit>
+      <trans-unit id="sa79c56b9c058292b">
+        <source>Move card up</source>
+        <target>Bog an cárta suas</target>
+      </trans-unit>
+      <trans-unit id="sc5f09d7bb6cbcb5e">
+        <source>Move card down</source>
+        <target>Bog an cárta síos</target>
+      </trans-unit>
+      <trans-unit id="s688f1fbd11ff4d93">
+        <source>Move card left</source>
+        <target>Bog an cárta ar chlé</target>
+      </trans-unit>
+      <trans-unit id="sc8a28ebf1916839c">
+        <source>Move card right</source>
+        <target>Bog an cárta ar dheis</target>
+      </trans-unit>
+      <trans-unit id="s47e24c016c551709">
+        <source>Edit column</source>
+        <target>Cuir an colún in eagar</target>
+      </trans-unit>
+      <trans-unit id="s17245bb256d8fb63">
+        <source>Split column</source>
+        <target>Roinn an colún</target>
+      </trans-unit>
+      <trans-unit id="s9e6aa371fd9ab91b">
+        <source>Split card</source>
+        <target>Roinn an cárta</target>
+      </trans-unit>
+      <trans-unit id="sb7729284ff9efad6">
+        <source>Join columns</source>
+        <target>Cumaisc na colúin</target>
+      </trans-unit>
+      <trans-unit id="see39ebb3224cb7da">
+        <source>Join cards</source>
+        <target>Cumaisc na cártaí</target>
+      </trans-unit>
+      <trans-unit id="sd8d34ca5f6158d10">
+        <source>Board actions</source>
+        <target>Gníomhartha an chláir</target>
+      </trans-unit>
+      <trans-unit id="s98b1cb8fb62909ec">
+        <source>Group</source>
+        <target>Grúpa</target>
+      </trans-unit>
+      <trans-unit id="s9e40e59654c8ad67">
+        <source>Column</source>
+        <target>Colún</target>
+      </trans-unit>
+      <trans-unit id="sdfef4f9ce9ebb93f">
+        <source>Card</source>
+        <target>Cárta</target>
+      </trans-unit>
+      <trans-unit id="s9a0f7e5e07d0a455">
+        <source>Column Heading</source>
+        <target>Ceannteideal an cholúin</target>
+      </trans-unit>
+      <trans-unit id="s91a564ba186ec0fa">
+        <source>Group Heading</source>
+        <target>Ceannteideal an ghrúpa</target>
+      </trans-unit>
+      <trans-unit id="sdc57e42946f6e08c">
+        <source>group</source>
+        <target>grúpa</target>
+      </trans-unit>
+      <trans-unit id="s5f531287628bf287">
+        <source>column</source>
+        <target>colún</target>
+      </trans-unit>
+      <trans-unit id="sb5614e90e87b455f">
+        <source>card</source>
+        <target>cárta</target>
+      </trans-unit>
+      <trans-unit id="sfa7cd77b4504864c">
+        <source>Add choices</source>
+        <target>Cuir roghanna leis</target>
+      </trans-unit>
+      <trans-unit id="sc1eb4b1ebdede6fe">
+        <source>Each choice opens a different page. Edit these pages and connect their nodes to create your own scenario.</source>
+        <target>Osclaíonn gach rogha leathanach ar leith. Cuir na leathanaigh seo in eagar agus ceangail a nóid chun do chás féin a chruthú.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

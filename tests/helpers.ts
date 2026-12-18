@@ -72,10 +72,15 @@ export const items = <T extends Element = HTMLElement>(widget: Element, selector
 
 export function steps(widget: Element) {
   const log: string[] = [];
-  const types = ["ww-transactionstart", "ww-dragcommit", "ww-transactionend"];
-  const on = (event: Event) => log.push(event.type.replace("ww-", ""));
-  for (const type of types) widget.addEventListener(type, on, true);
-  return { log, stop: () => { for (const type of types) widget.removeEventListener(type, on, true); return log; } };
+  const watch = new AbortController();
+  const options = { capture: true, signal: watch.signal };
+  widget.addEventListener("ww-transaction", event => {
+    log.push("start");
+    const { signal } = (event as CustomEvent<{ signal: AbortSignal }>).detail;
+    signal.addEventListener("abort", () => log.push("end"), { once: true, signal: watch.signal });
+  }, options);
+  widget.addEventListener("ww-dragcommit", () => log.push("dragcommit"), options);
+  return { log, stop: () => { watch.abort(); return log; } };
 }
 
 export const visible = (el: Element) => getComputedStyle(el).display !== "none" && !(el as HTMLElement).hidden;

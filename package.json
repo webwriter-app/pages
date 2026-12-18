@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/pages",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Present content as slides, tabs, carousels, or branching pages.",
   "repository": "https://github.com/webwriter-app/pages",
   "keywords": [
@@ -25,7 +25,6 @@
     "iscedf2013-09",
     "iscedf2013-10",
     "widget-editable",
-    "widget-has-content",
     "widget-allows-pointer-input",
     "widget-allows-keyboard-input",
     "widget-allows-touch-input",
@@ -34,9 +33,6 @@
     "widget-responsive",
     "widget-themeable",
     "widget-printable",
-    "widget-configurable",
-    "widget-reactive",
-    "widget-testable",
     "widget-supports-shared-dependencies",
     "presentations",
     "pagination",
@@ -147,7 +143,7 @@
   "dependencies": {
     "@shoelace-style/shoelace": "^2.20.1",
     "@tabler/icons": "^3.53.0",
-    "@webwriter/lit": "^3.4.0",
+    "@webwriter/lit": "^4.0.0",
     "@zumer/snapdom": "^3.8.3",
     "lit": "^3.3.3"
   },
@@ -155,8 +151,8 @@
     "@lit/localize": "^0.12.2",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@webwriter/build": "file:vendor/webwriter-build-f0a93df1.tgz",
-    "@webwriter/widget": "1.6.0",
+    "@webwriter/build": "^2.0.0",
+    "@webwriter/widget": "2.0.0",
     "chai": "^6.3.0",
     "mocha": "^12.0.3",
     "typescript": "^7.0.2"
@@ -264,7 +260,6 @@
     "./snippets/board": {
       "layout": {
         "host": "webwriter-board",
-        "legacy": "board",
         "order": 3,
         "preview": "./layouts/board.svg"
       }
@@ -274,8 +269,6 @@
       "content": "flow*",
       "layout": {
         "viewport": "infinite",
-        "viewportRuntime": "widget",
-        "legacy": "canvas",
         "order": 1,
         "preview": "./layouts/canvas.svg"
       }
@@ -283,8 +276,6 @@
     "./snippets/slides": {
       "layout": {
         "host": "webwriter-slides",
-        "legacy": "slides",
-        "legacyPage": "webwriter-page",
         "order": 2,
         "preview": "./layouts/slides.svg"
       }
@@ -320,7 +311,6 @@
       "uninsertable": true
     },
     "./widgets/webwriter-branching-page": {
-      "hoverOutline": false,
       "resize": "none",
       "definingAsContext": true,
       "definingForContent": true,
@@ -334,7 +324,6 @@
       "uninsertable": true
     },
     "./widgets/webwriter-page": {
-      "hoverOutline": false,
       "derivedAttributes": ["thumbnail"],
       "resize": "none",
       "definingAsContext": true,
